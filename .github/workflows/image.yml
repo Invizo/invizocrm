@@ -45,3 +45,16 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # The demo as it runs in Coolify, with the image that was just built.
+      - name: Start the demo and visit it
+        if: github.ref == 'refs/heads/main'
+        run: |
+          docker compose -p demo -f compose.coolify-demo.yaml up -d --wait --wait-timeout 300 || { docker compose -p demo -f compose.coolify-demo.yaml ps -a; docker compose -p demo -f compose.coolify-demo.yaml logs --tail 40; exit 1; }
+          web=http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' demo-web-1):8080
+          visitor='X-Forwarded-For: 203.0.113.7'
+          curl -sf -H "$visitor" "$web/api/health"
+          curl -sf -D head.txt -o start.json -H "$visitor" -H 'Origin: https://demo.invizocrm.com' -H 'Content-Type: application/json' -d '{"timeZone":"UTC"}' "$web/api/auth/demo/start"
+          cookies=$(sed -nE 's/^set-cookie: ([^;]+).*/\1; /Ip' head.txt | tr -d '\r\n')
+          curl -sf -H "$visitor" -H "Cookie: $cookies" "$web/api/records/properties" -o homes.json
+          node -e 'const all = JSON.stringify(JSON.parse(fs.readFileSync("homes.json", "utf8"))); for (const name of ["14 Harbour Street", "6 Lighthouse Road"]) if (!all.includes(name)) throw new Error(`${name} is missing`); console.log("The demo shows the homes of the example agency.")'
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
