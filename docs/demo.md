@@ -3,10 +3,11 @@
 A demo server shows InvizoCRM to strangers. Each visitor gets a workspace with invented homes and people, beside an
 example agency website with the chat on it. A day later the workspace is deleted.
 
-Use a database that nobody works with: demo mode deletes workspaces. There are two ways to run it.
+Use a database that nobody works with: demo mode deletes workspaces. There are three ways to run it.
 
 - **A server of its own.** The demo takes ports 80 and 443 and gets its own certificate.
 - **Behind an nginx that is already there.** The other sites on that server keep running as they are.
+- **In Coolify.** One file, with an image that is already built.
 
 ## What you need
 
@@ -105,6 +106,17 @@ done
 ```
 
 This uses up the starts of your own address for a day.
+
+## In Coolify
+
+1. Add a resource from the public repository `https://github.com/Invizo/invizocrm`, branch `main`, with the build pack Docker
+   Compose and the file `/compose.coolify-demo.yaml`.
+2. Give the service `web` its domain with the port, for example `https://demo.example.com:8080`. The other services get none.
+3. Add the environment variable `DEMO_HOST`, for example `demo.example.com`.
+4. Deploy. The keys are made at the first start and stay in a volume, so there is nothing to enter.
+
+The proxy of Coolify reports the visitor's address by itself. Coolify puts all containers of the demo into one network with a way to
+the internet. The application itself still connects only to its own database, queue and storage.
 
 ### Limits for memory and processors
 

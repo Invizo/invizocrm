@@ -1,0 +1,166 @@
+# A public demo in Coolify, or behind another proxy that has the certificate. One file, nothing to enter but the address.
+# Read docs/demo.md first: everything in it is deleted after a day.
+# In Coolify: new resource from this repository, build pack Docker Compose, this file, and for the service "web" the domain
+# with its port, for example https://demo.example.com:8080. Set DEMO_HOST=demo.example.com as an environment variable.
+services:
+  # Makes the keys at the first start and ends.
+  prepare:
+    image: ${DEMO_IMAGE:-ghcr.io/invizo/invizocrm:main}
+    user: root
+    command: ["sh", "/app/docker/demo/prepare.sh"]
+    volumes: ["setup:/setup"]
+    restart: "no"
+
+  web:
+    image: caddy:2.11.9-alpine
+    command: ["caddy", "run", "--config", "/setup/docker/demo/Caddyfile.behind-nginx", "--adapter", "caddyfile"]
+    expose: ["8080"]
+    volumes: ["setup:/setup:ro"]
+    healthcheck:
+      # The proxy in front names the visitor. Here the check does it.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "X-Forwarded-For: 127.0.0.1", "http://127.0.0.1:8080/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      app: { condition: service_healthy }
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    cpu_shares: 128
+    pids_limit: 100
+    logging: &small-logs
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+    restart: unless-stopped
+
+  app:
+    image: ${DEMO_IMAGE:-ghcr.io/invizo/invizocrm:main}
+    command: ["sh", "-c", "set -a && . /setup/env && set +a && exec pnpm start"]
+    environment: &app-env
+      DEMO_MODE: everything-is-deleted-after-a-day
+      APP_URL: https://${DEMO_HOST:-demo.invizocrm.com}
+      STORAGE_PUBLIC_URL: https://${DEMO_HOST:-demo.invizocrm.com}
+      REDIS_URL: redis://redis:6379
+      STORAGE_ENDPOINT: http://storage:8333
+    volumes: ["setup:/setup:ro"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4700/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    cpus: 1
+    cpu_shares: 128
+    pids_limit: 300
+    logging: *small-logs
+    restart: unless-stopped
+
+  worker:
+    image: ${DEMO_IMAGE:-ghcr.io/invizo/invizocrm:main}
+    command: ["sh", "-c", "set -a && . /setup/env && set +a && exec pnpm worker"]
+    environment: *app-env
+    volumes: ["setup:/setup:ro"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 0.5
+    cpu_shares: 128
+    pids_limit: 300
+    logging: *small-logs
+    restart: unless-stopped
+
+  migrate:
+    image: ${DEMO_IMAGE:-ghcr.io/invizo/invizocrm:main}
+    command: ["sh", "-c", "set -a && . /setup/env && set +a && exec pnpm db:deploy"]
+    environment: *app-env
+    volumes: ["setup:/setup:ro"]
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1
+    cpu_shares: 128
+    pids_limit: 300
+    logging: *small-logs
+    restart: "no"
+
+  db:
+    image: postgres:19.0-alpine
+    entrypoint:
+      [
+        "sh",
+        "-c",
+        "set -a && . /setup/env && set +a && cp /setup/docker/db/*.sh /docker-entrypoint-initdb.d/ && exec docker-entrypoint.sh postgres",
+      ]
+    environment:
+      POSTGRES_USER: invizo
+      POSTGRES_DB: invizocrm
+    volumes: ["db:/var/lib/postgresql", "setup:/setup:ro"]
+    healthcheck:
+      # Over TCP, so the check fails while the first-start scripts still run on the local socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U invizo -d invizocrm"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1
+    cpu_shares: 128
+    pids_limit: 200
+    logging: *small-logs
+    restart: unless-stopped
+
+  redis:
+    image: valkey/valkey:9.2.2-alpine
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction", "--maxmemory", "128mb"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.25
+    cpu_shares: 128
+    pids_limit: 50
+    logging: *small-logs
+    restart: unless-stopped
+
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    entrypoint: ["sh", "-c", "set -a && . /setup/env && set +a && exec sh /setup/docker/storage/start.sh"]
+    environment:
+      STORAGE_MAX_GB: "5"
+    volumes: ["storage:/data", "setup:/setup:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.25
+    cpu_shares: 128
+    pids_limit: 200
+    logging: *small-logs
+    restart: unless-stopped
+
+volumes:
+  setup:
+  db:
+  redis:
+  storage:
