@@ -24,8 +24,8 @@ function applyTheme(next: ThemeChoice) {
 /** Light, dark or whatever the device uses. Saved in this browser. */
 export function ThemeChoiceButtons() {
   const t = useT("shell");
-  // The server cannot see the page's theme, so the first paint matches its "device" and then follows the page.
-  const choice = useSyncExternalStore(subscribe, readTheme, () => "device" as const);
+  // The server cannot see the page's theme, so the first paint shows the default and then follows the page.
+  const choice = useSyncExternalStore(subscribe, readTheme, () => "light" as const);
   return (
     <div className="shell-segment shell-theme" role="group" aria-label={t("theme")}>
       {THEMES.map((theme) => (

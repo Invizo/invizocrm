@@ -21,12 +21,80 @@
   color: inherit;
   text-decoration: underline;
 }
-.demo-list {
+.demo-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.demo-steps li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  counter-increment: step;
+}
+.demo-steps li::before {
+  content: counter(step);
+  grid-row: span 2;
+  color: var(--color-brand-700);
+  font: 600 22px/24px var(--font-display);
+}
+.demo-steps strong {
+  font-size: 16px;
+  line-height: 24px;
+}
+.demo-steps span,
+.demo-actions span,
+.demo-know li {
+  color: var(--color-shell-text-2);
+}
+.demo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.demo-actions > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.demo-actions .shell-btn {
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.demo-actions span {
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+.demo-know {
   display: grid;
   gap: 8px;
-  margin: 0 0 16px;
-  padding-inline-start: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-shell-border);
+  font-size: 14px;
+  line-height: 20px;
+}
+.demo-know h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.demo-know ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 18px;
   list-style: disc;
+}
+.demo-know .link {
+  justify-self: start;
+}
+@media (max-width: 520px) {
+  .demo-actions {
+    grid-template-columns: 1fr;
+  }
 }
 .demo-both {
   display: flex;

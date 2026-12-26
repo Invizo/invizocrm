@@ -56,6 +56,8 @@ One accent, brand indigo, for the primary action, the current page and links. St
 
 AppCycle's label gray `#71717A` reaches only 4.40 on the subtle surface, so InvizoCRM uses it on white only. AppCycle has no dark theme; the dark column is new.
 
+Light is the default for everyone, also on a device set to dark. A signed-in person can choose dark or their device's setting.
+
 The chat widget uses each agency's own accent color, with text color chosen for contrast.
 
 ## Type, shape and icons

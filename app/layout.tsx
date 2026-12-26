@@ -9,15 +9,23 @@ const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter",
 const bricolage = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], variable: "--font-bricolage", display: "swap" });
 
 export const metadata: Metadata = { title: { default: "InvizoCRM", template: "%s | InvizoCRM" } };
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#18181B" },
-  ],
-};
+const chosenTheme = async () => readTheme((await cookies()).get(THEME_COOKIE)?.value);
+
+const BAR = { light: "#FFFFFF", dark: "#18181B" };
+/** The browser's own bar has the color of the page. */
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await chosenTheme();
+  if (theme !== "device") return { themeColor: BAR[theme] };
+  return {
+    themeColor: [
+      { media: "(prefers-color-scheme: light)", color: BAR.light },
+      { media: "(prefers-color-scheme: dark)", color: BAR.dark },
+    ],
+  };
+}
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const theme = await chosenTheme();
   return (
     <html lang="en" data-theme={theme === "device" ? undefined : theme} className={`${inter.variable} ${bricolage.variable}`}>
       <body>{children}</body>

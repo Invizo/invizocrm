@@ -4,6 +4,7 @@ import type { SupportLevel } from "@prisma/client";
 import { closeDb, systemDb } from "@/lib/db";
 import { appAddress } from "@/lib/settings/address";
 import { closeRateLimit } from "@/lib/security/rate-limit";
+import { THEME_COOKIE } from "@/lib/theme";
 import { makePerson, makeWorkspace, PASSWORD, removeWorkspaces, stamp } from "@/tests/support/people";
 import { makeWebsite } from "@/tests/support/support";
 import { startSite, type Site } from "./site";
@@ -85,6 +86,8 @@ async function makeWorld(browser: Browser) {
         ...options,
       });
       contexts.push(context);
+      // The app is light unless a person chooses. Tests choose through the browser's own color scheme.
+      await context.addCookies([{ name: THEME_COOKIE, value: "device", url: appAddress() }]);
       return context.newPage();
     },
     signIn: async (person: Person, options: Parameters<Browser["newContext"]>[0] = {}): Promise<Page> => {

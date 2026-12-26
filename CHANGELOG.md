@@ -2,6 +2,11 @@
 
 What each release changes for the people who use it and for the people who run it. A release that needs more than the steps under "Update" in the [README](README.md) says so here.
 
+## Unreleased
+
+- The app opens in light colors, also on a device set to dark. Dark and the device's setting stay a choice in the account menu.
+- The start page of the demo says in three steps what to try and what each button opens.
+
 ## 0.1.0 (2026-12-26)
 
 The first version of an AI-powered CRM for real estate. Its assistant answers buyers on the website, finds homes that fit, books viewings and valuations, and saves the lead. It is off until you connect an AI service. The CRM around it is free and open source, and holds:

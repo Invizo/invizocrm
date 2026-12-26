@@ -13,7 +13,7 @@
 @import "./styles/today.css";
 @import "./styles/demo.css";
 
-/* Colors as light-dark(light, dark). The device decides unless <html data-theme> says otherwise.
+/* Colors as light-dark(light, dark). <html data-theme> is light unless the person chose dark or their device's setting.
    Values are defined in lib/invizo/design-tokens.ts; its test fails when they differ from this block. */
 @theme static {
   --color-shell-bg: light-dark(#fafafa, #0f0f11);
