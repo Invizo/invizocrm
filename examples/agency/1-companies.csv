@@ -1,0 +1,6 @@
+ID,Company name,Kind,Phone,Email,Website,Address,Tags
+CO-1,Bayline Developments,developer,+13055550142,sales@bayline.example,https://bayline.example,"40 Foundry Way, Riverton",Demo
+CO-2,Riverton Home Loans,lender,+13055550143,hello@riverton-loans.example,https://riverton-loans.example,"2 Bank Square, Riverton",Demo
+CO-3,Archer and Lowe Law,law_firm,+13055550144,office@archerlowe.example,https://archerlowe.example,"17 Court Street, Riverton",Demo
+CO-4,Northgate Realty,agency,+13055550145,team@northgate.example,https://northgate.example,"88 North Gate, Riverton",Demo
+CO-5,Clearview Property Photos,other,+13055550146,book@clearview.example,https://clearview.example,"5 Studio Yard, Riverton",Demo

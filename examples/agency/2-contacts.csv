@@ -1,0 +1,19 @@
+ID,Name,Type,Email,Phone,Address,Company ID,Unsubscribed,Consent wording,Consent date,Tags
+C-1,Elena Marsh,seller,elena.marsh@example.com,+13055550150,"14 Harbour Street, Riverton",,,,,Demo
+C-2,Owen Gallagher,seller,owen.gallagher@example.com,+13055550151,"8 Chapel Lane, Riverton",,,,,Demo
+C-3,Hannah Osei,seller,hannah.osei@example.com,+13055550152,"31 Market Row, Riverton",,,,,Demo
+C-4,Victor Lindgren,landlord,victor.lindgren@example.com,+13055550153,"90 Hillcrest Drive, Riverton",,,,,Demo
+C-5,Amara Diallo,landlord,amara.diallo@example.com,+13055550154,"12 Park Terrace, Riverton",,,,,Demo
+C-6,Marcus Webb,investor;landlord,marcus.webb@example.com,+13055550155,"3 Exchange Place, Riverton",CO-1,,,,Demo
+C-7,Lucia Ferreira,buyer,lucia.ferreira@example.com,+13055550156,,,,"Yes, send me new homes that match my search by email.",2026-11-04,Demo
+C-8,Tom Abbott,buyer,tom.abbott@example.com,+13055550157,,,yes,,,Demo
+C-9,Noor Rahman,buyer;investor,noor.rahman@example.com,+13055550158,,,,"Yes, send me new homes that match my search by email.",2026-10-19,Demo
+C-10,Grace Kim,buyer,grace.kim@example.com,+13055550159,,,,"Yes, send me new homes that match my search by email.",2026-12-02,Demo
+C-11,Peter Novak,tenant,peter.novak@example.com,+13055550160,,,,,,Demo
+C-12,Isabel Romero,tenant,isabel.romero@example.com,+13055550161,,,,,,Demo
+C-13,Ruth Archer,partner,ruth.archer@example.com,+13055550162,"17 Court Street, Riverton",CO-3,,,,Demo
+C-14,Simon Hale,partner,simon.hale@example.com,+13055550163,"2 Bank Square, Riverton",CO-2,,,,Demo
+C-15,Claire Dubois,seller;buyer,claire.dubois@example.com,+13055550164,"6 Lighthouse Road, Riverton",,,,,Demo
+C-16,Ben Whitaker,seller,ben.whitaker@example.com,+13055550165,"52 Elm Avenue, Riverton",,,,,Demo
+C-17,Yuki Tanaka,buyer,yuki.tanaka@example.com,+13055550166,,,,,,Demo
+C-18,Joanna Petrou,partner,joanna.petrou@example.com,+13055550167,"40 Foundry Way, Riverton",CO-1,,,,Demo

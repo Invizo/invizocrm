@@ -1,29 +1,86 @@
-# InvizoCRM
+<p align="center">
+  <a href="https://invizocrm.com"><img src="docs/pictures/icon.svg" width="88" height="88" alt="InvizoCRM"></a>
+</p>
 
-InvizoCRM is an AI-powered CRM for real estate: its assistant answers buyers on your website, finds homes that fit, books viewings and valuations, and saves the lead.
+<h1 align="center">InvizoCRM</h1>
 
-Your team works with the same records: properties, people, calendar, deals and one inbox. It is free, open source and runs on your own server. The assistant starts once you connect an AI service of your choice.
+<p align="center"><strong>The AI-powered CRM for real estate</strong></p>
+
+<p align="center">
+  Its assistant answers buyers on your website, finds homes that fit, books viewings and valuations, and saves the lead.<br>
+  Free, open source, and on your own server.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Invizo/invizocrm/actions/workflows/check.yml"><img src="https://github.com/Invizo/invizocrm/actions/workflows/check.yml/badge.svg" alt="Checks"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/Invizo/invizocrm?label=version" alt="Version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-4f46e5" alt="License AGPL-3.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://invizocrm.com">Website</a> ·
+  <a href="https://invizocrm.com/docs/">Documentation</a> ·
+  <a href="#run-it">Install</a> ·
+  <a href="CHANGELOG.md">Release notes</a> ·
+  <a href="https://github.com/Invizo/invizocrm/issues">Report a problem</a>
+</p>
 
 ![The Today page with example records: people who wait for an answer, viewings and tasks](docs/pictures/today.webp)
 
-Version 0.1.0 is the first release. [CHANGELOG.md](CHANGELOG.md) lists what it does.
+## Why InvizoCRM
 
-## Know this first
+Buyers write in the evening and on Sundays, and they ask several agencies at once. InvizoCRM answers them right away, from your own homes and help articles. What the assistant cannot answer goes to a person, with the whole conversation.
 
-This is an early version. No agency has used it for its daily work yet.
+Everything lands in one place: who asked, which home it is about, and when the viewing is. You choose the AI service, and your data stays on your server.
 
-- **Connections met stand-ins only.** Telnyx, ToSend, Resend, Google, Microsoft, IMAP, listing servers and portals were built from public documentation. Try each with a test account before you rely on it.
-- **The assistant has not met a real AI service.** It passed its fixed set of questions with a stand-in. Try it with your own provider before you put it on your website.
-- **The demo answers from a script, not from an AI.** It shows how a conversation runs, not how well an AI service answers.
-- **Moving in was tried with invented files.** Keep your old system until you have compared the results.
-- **The app is in English.** The website chat, help center and public pages come in eight more languages, translated by machine and not reviewed. That includes Arabic and its layout from right to left.
-- **There is no calling.** Phone calls are not part of this version.
+## What it does
 
-The [changelog](CHANGELOG.md) has the full list.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pictures/chat.webp" alt="The assistant in the chat of an agency website">
+      <h3>An assistant that books</h3>
+      Answers from your homes and articles, shows free times, and books a viewing or valuation once the visitor says yes.
+      <a href="https://invizocrm.com/docs/ai-assistant.html">Set up the assistant</a>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pictures/inbox.webp" alt="The shared inbox with a conversation and its lead">
+      <h3>One inbox</h3>
+      Website chat, WhatsApp and text messages in one list, with the person and the home next to each conversation.
+      <a href="https://invizocrm.com/docs/inbox.html">Work with the inbox</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pictures/deals.webp" alt="The board with deals in their stages">
+      <h3>Deals from first call to keys</h3>
+      Pipelines for selling, buying and rentals, with offers, a closing checklist and commission.
+      <a href="https://invizocrm.com/docs/deals.html">Work with deals</a>
+    </td>
+    <td width="50%" valign="top">
+      <h3>And the rest of the day</h3>
+      <ul>
+        <li><a href="https://invizocrm.com/docs/properties.html">Properties</a> with photos, map and a public page</li>
+        <li><a href="https://invizocrm.com/docs/requests.html">Buyers matched</a> with homes, both ways</li>
+        <li><a href="https://invizocrm.com/docs/calendar.html">Calendar</a> with Google and Outlook</li>
+        <li><a href="https://invizocrm.com/docs/email.html">Email</a> in your own mailbox</li>
+        <li><a href="https://invizocrm.com/docs/automation.html">Automation</a> with ready-made rules</li>
+        <li><a href="https://invizocrm.com/docs/enquiries.html">Portal enquiries</a> that become leads</li>
+        <li><a href="https://invizocrm.com/docs/feeds.html">Listing feeds</a> in and out</li>
+        <li><a href="https://invizocrm.com/docs/people-and-roles.html">Roles, teams and branches</a></li>
+        <li><a href="https://invizocrm.com/docs/api.html">API, webhooks</a> and <a href="https://invizocrm.com/docs/ai-apps.html">MCP for AI apps</a></li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+The homes and people in the pictures are invented.
 
 ## Run it
 
-You need Docker with Compose. No account at any outside service is needed. AI answers stay off until you add a provider in Settings.
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose. No account at any outside service is needed.
+
+**1. Get the code and make your keys**
 
 ```bash
 git clone --branch v0.1.0 https://github.com/Invizo/invizocrm.git
@@ -31,23 +88,35 @@ cd invizocrm
 ./bin/setup
 ```
 
-This writes `.env` with new random keys. Then start everything:
+**2. Start it.** The first start builds the app and takes a few minutes.
 
 ```bash
 docker compose up -d --wait
 ```
 
-The first start builds the app and takes a few minutes. Create the link for your admin account:
+**3. Create your admin account.** Open the link this prints. It works once and for 24 hours.
 
 ```bash
 docker compose exec app pnpm setup:admin
 ```
 
-Open the printed link. It works once and for 24 hours. If the text says an admin exists, sign in at http://localhost:4700 instead.
+The app is then at http://localhost:4700. The first page asks for your agency's name, country and currency.
 
-The first page asks for your agency's name, country and currency. To look around with something on the screen, add example records under Settings > Workspace. The same place removes them in one step and leaves your own records alone.
+**4. Look around.** Add example records under Settings > Workspace. The same place removes them again. Or try the import with the files in [examples/agency](examples/agency) under Settings > Move in.
 
-Emails go to a mail catcher at http://localhost:47825 and reach nobody until you set `SMTP_URL`.
+Emails go to a mail catcher at http://localhost:47825 and reach nobody until you set up sending. AI answers stay off until you add an AI service. [First steps](https://invizocrm.com/docs/first-steps.html) goes on from here.
+
+## Know this first
+
+This is an early version. No agency has used it for its daily work yet.
+
+- **Connections met stand-ins only.** Telnyx, ToSend, Resend, Google, Microsoft, IMAP, listing servers and portals were built from public documentation. Try each with a test account before you rely on it.
+- **The assistant has not met a real AI service.** It passed its fixed set of questions with a stand-in. Try it with your own provider before you put it on your website.
+- **Moving in was tried with invented files.** Keep your old system until you have compared the results.
+- **The app is in English.** The website chat, help center and public pages come in eight more languages, translated by machine and not reviewed. That includes Arabic and its layout from right to left.
+- **There is no calling.** Phone calls are not part of this version.
+
+The [changelog](CHANGELOG.md) has the full list.
 
 ## Settings
 
@@ -111,6 +180,10 @@ docker compose build && docker compose up -d --wait
 
 The database is updated before the new release starts. A release refuses to start on a database that a newer release has changed.
 
+## Built with
+
+Next.js, React and Tailwind CSS, PostgreSQL with Prisma, Valkey with BullMQ, and SeaweedFS for files. Everything runs in Docker.
+
 ## Work on the code
 
 You need Node.js 22.12 or newer and pnpm.
@@ -130,6 +203,12 @@ pnpm worker:dev
 ```
 
 `pnpm test` runs the tests against a separate database. `pnpm check` runs lint, format, types, and the checks for secrets, licenses and foreign code. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Help and contribute
+
+- Found a problem or miss something? [Open an issue](https://github.com/Invizo/invizocrm/issues).
+- Found a weakness in the security? [Report it privately](SECURITY.md).
+- Want to change the code? [CONTRIBUTING.md](CONTRIBUTING.md) says how.
 
 ## License
 

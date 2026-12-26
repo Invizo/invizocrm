@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { buildContext } from "@/lib/access/context";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { buildContext, type CrmContext } from "@/lib/access/context";
 import { saveSchedule } from "@/lib/calendar/schedule";
 import { workspaceDb, workspaceTx, systemDb } from "@/lib/db";
 import { SCRIPT_GREETING, SCRIPT_NAME } from "@/lib/demo/assistant";
@@ -7,6 +9,7 @@ import { DEMO_DOMAIN } from "@/lib/demo/database";
 import { limitKey } from "@/lib/demo/gate";
 import { photoRow, type Drawing } from "@/lib/demo/photos";
 import { ApiError, notFound } from "@/lib/http/errors";
+import { addFile, runMove, startMove } from "@/lib/moves/moves";
 import { isTimeZone } from "@/lib/regions";
 import { limitUse } from "@/lib/security/rate-limit";
 import { seal } from "@/lib/security/encrypt";
@@ -23,45 +26,34 @@ export const DEMO_HOURS = 24;
 const STARTS_PER_ADDRESS = 3;
 const KEY_PURPOSE = "ai-provider";
 
-const HOMES: { name: string; photos: Drawing[]; data: object }[] = [
-  {
-    name: "14 Harbour Street",
-    photos: ["flats", "room"],
-    data: {
-      ...{ purpose: "SALE", type: "apartment", price: 465_000, area: "Harbor", bedrooms: 3, bathrooms: 2, interiorSize: 1420 },
-      ...{ latitude: 25.7742, longitude: -80.1937, features: ["Balcony", "Parking"] },
-      description:
-        "Third floor flat with a balcony over the harbor. One parking place in the courtyard belongs to it. The kitchen was renewed.",
-    },
-  },
-  {
-    name: "8 Chapel Lane",
-    photos: ["house", "room"],
-    data: {
-      ...{ purpose: "SALE", type: "house", price: 689_000, area: "Old Town", bedrooms: 4, bathrooms: 2, interiorSize: 2150 },
-      ...{ latitude: 25.7791, longitude: -80.2012, features: ["Garden", "Garage"] },
-      description: "House with a garden on three sides and a garage. The roof and the windows were replaced.",
-    },
-  },
-  {
-    name: "31 Market Row",
-    photos: ["terrace", "room"],
-    data: {
-      ...{ purpose: "SALE", type: "house", price: 398_000, area: "Old Town", bedrooms: 3, bathrooms: 1, interiorSize: 1260 },
-      ...{ latitude: 25.7768, longitude: -80.1984, features: ["Garden"] },
-      description: "Middle house in a row of three, with a small garden behind it. The market is around the corner.",
-    },
-  },
-  {
-    name: "Flat 6, 2 Quay Road",
-    photos: ["flats", "room"],
-    data: {
-      ...{ purpose: "RENT", type: "apartment", price: 2_100, area: "Harbor", bedrooms: 2, bathrooms: 1, interiorSize: 880 },
-      ...{ latitude: 25.7729, longitude: -80.1921, features: ["Balcony"] },
-      description: "Two bedroom flat to rent, one street from the water. It is let without furniture.",
-    },
-  },
+/** Pictures for homes of examples/agency. The public ones have a page, and the chat finds them. */
+const HOMES: { name: string; photos: Drawing[]; open?: true }[] = [
+  { name: "14 Harbour Street", photos: ["flats", "room"], open: true },
+  { name: "8 Chapel Lane", photos: ["house", "room"], open: true },
+  { name: "31 Market Row", photos: ["terrace", "room"], open: true },
+  { name: "Flat 6, 2 Quay Road", photos: ["flats", "room"], open: true },
+  { name: "6 Lighthouse Road", photos: ["house", "room"] },
+  { name: "52 Elm Avenue", photos: ["house"] },
+  { name: "Loft 9, 21 Foundry Way", photos: ["flats", "room"] },
+  { name: "Flat 2, 77 Station Avenue", photos: ["flats"] },
+  { name: "12 Park Terrace", photos: ["terrace"] },
+  { name: "3 Anchor Close", photos: ["house"] },
 ];
+const AGENCY = join(process.cwd(), "examples", "agency");
+/** The day the files were written for. Their dates move along, so a deal that closes in three weeks always does. */
+const WRITTEN = Date.UTC(2026, 11, 26);
+
+/** The people, homes, deals and notes of examples/agency, brought in the way an agency brings in its own files. */
+async function bringIn(boss: CrmContext, now: Date): Promise<void> {
+  const days = Math.floor((now.getTime() - WRITTEN) / 86_400_000);
+  const moved = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  const { id } = await startMove(boss);
+  for (const name of (await readdir(AGENCY)).filter((file) => file.endsWith(".csv")).sort()) {
+    const text = (await readFile(join(AGENCY, name), "utf8")).replace(/\b\d{4}-\d{2}-\d{2}\b/g, moved);
+    await addFile(boss, id, { name, bytes: new TextEncoder().encode(text) });
+  }
+  await runMove(boss, id);
+}
 
 /** The admin role of the demo sees everything; what they may do is decided in lib/demo/gate.ts. */
 export type Visitor = { userId: string; workspaceId: string };
@@ -111,11 +103,11 @@ export async function startDemo(address: string | null, wanted: { timeZone?: str
     },
     { timeout: 20_000 },
   );
-  await fill(workspaceId, userId, samId, timeZone);
+  await fill(workspaceId, userId, samId, timeZone, now);
   return { userId, workspaceId };
 }
 
-async function fill(workspaceId: string, userId: string, samId: string, timeZone: string): Promise<void> {
+async function fill(workspaceId: string, userId: string, samId: string, timeZone: string, now: Date): Promise<void> {
   const db = workspaceDb(workspaceId);
   const agent = await db.role.findFirst({ where: { name: "Agent" }, select: { id: true } });
   const member = await db.membership.create({ data: { workspaceId, userId: samId, kind: "REGULAR", supportLevel: "agent" } });
@@ -130,13 +122,13 @@ async function fill(workspaceId: string, userId: string, samId: string, timeZone
       hours: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((day) => [day, [["09:00", "17:00"]]])) as never,
       ...{ bufferMinutes: 15, viewingMinutes: 30, noticeMinutes: 60 },
     });
-  for (const { name, photos, data } of HOMES) {
+  await bringIn(boss, now);
+  for (const { name, photos, open } of HOMES) {
     const publicSlug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${randomBytes(4).toString("hex")}`;
-    const home = await db.property.create({
-      data: {
-        ...{ workspaceId, name, city: "Riverton", currency: "USD", status: "ACTIVE", assignedToId: samId, createdById: userId },
-        ...{ publicSlug, publishedAt: new Date(), tags: ["Example"], ...data },
-      },
+    const { id } = await db.property.findFirstOrThrow({ where: { name }, select: { id: true } });
+    const home = await db.property.update({
+      where: { id },
+      data: { assignedToId: samId, ...(open && { status: "ACTIVE", publicSlug, publishedAt: now }) },
     });
     const rows = await Promise.all(photos.map((photo, position) => photoRow(workspaceId, home.id, photo, position)));
     await workspaceTx(workspaceId, async (tx) => {

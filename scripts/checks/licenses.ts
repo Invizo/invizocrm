@@ -70,6 +70,8 @@ function installed(): Package[] {
         })),
       )
       .filter((entry) => !entry.name.startsWith("@invizocrm/"))
+      // Installed on a Mac only, so the list would differ on every other machine.
+      .filter((entry) => entry.name !== "fsevents")
       // Builds for one operating system differ per machine and follow the license of their main package.
       .filter((entry) => !/(darwin|linux|win32|freebsd|android)[-a-z0-9]*$/.test(entry.name) || /sharp-libvips/.test(entry.name))
       .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version, undefined, { numeric: true }))
@@ -112,6 +114,11 @@ if (isMain(import.meta.url)) {
   if (process.argv.includes("--write")) writeFileSync("THIRD-PARTY.md", text);
   else if (!existsSync("THIRD-PARTY.md") || readFileSync("THIRD-PARTY.md", "utf8") !== text) {
     console.error("THIRD-PARTY.md is out of date. Run: pnpm check:licenses --write");
+    const [is, should] = [existsSync("THIRD-PARTY.md") ? readFileSync("THIRD-PARTY.md", "utf8") : "", text].map((all) =>
+      all.split("\n"),
+    );
+    for (const line of should.filter((row) => !is.includes(row))) console.error(`Missing: ${line}`);
+    for (const line of is.filter((row) => !should.includes(row))) console.error(`Too much: ${line}`);
     process.exit(1);
   }
   console.log(`License check: ${packages.length} packages fit.`);

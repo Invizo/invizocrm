@@ -1,0 +1,13 @@
+ID,Deal name,Stage,Value,Currency,Close on,Contact ID,Property ID,Source,Lost reason,Tags
+D-1,Sale of 14 Harbour Street,On the market,465000,USD,2027-02-26,C-1,P-1,referral,,Demo
+D-2,Sale of 8 Chapel Lane,On the market,689000,USD,2027-03-12,C-2,P-2,website,,Demo
+D-3,Sale of 31 Market Row,Contracts signed,392000,USD,2027-01-15,C-3,P-3,website,,Demo
+D-4,Sale of 6 Lighthouse Road,Instruction signed,1190000,USD,2027-04-30,C-15,P-5,referral,,Demo
+D-5,Sale of 52 Elm Avenue,Valuation booked,545000,USD,2027-05-14,C-16,P-6,phone,,Demo
+D-6,Sale of 3 Anchor Close,Sold,605000,USD,2026-12-11,C-1,P-10,referral,,Demo
+D-7,Lucia Ferreira buys at Harbour Street,Viewing homes,465000,USD,2027-02-19,C-7,P-1,website,,Demo
+D-8,Grace Kim buys the loft,Offer made,515000,USD,2027-02-05,C-10,P-7,portal,,Demo
+D-9,Noor Rahman looks for an investment,Looking,500000,USD,2027-03-31,C-9,,referral,,Demo
+D-10,Yuki Tanaka buys 3 Anchor Close,Bought,605000,USD,2026-12-11,C-17,P-10,website,,Demo
+D-11,Peter Novak rents at Quay Road,Application,2100,USD,2027-01-20,C-11,P-4,portal,,Demo
+D-12,Isabel Romero rents 12 Park Terrace,Rented,2900,USD,2026-11-28,C-12,P-9,website,,Demo

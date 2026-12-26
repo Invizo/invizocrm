@@ -169,7 +169,6 @@ Packages that ship with InvizoCRM, written by `pnpm check:licenses --write`. Fon
 | fast-xml-builder | 1.3.4 | MIT |
 | fast-xml-parser | 5.12.2 | MIT |
 | fflate | 0.8.4 | MIT |
-| fsevents | 2.3.3 | MIT |
 | gensync | 1.0.0-beta.2 | MIT |
 | giget | 2.0.0 | MIT |
 | gl-matrix | 3.4.4 | MIT |
