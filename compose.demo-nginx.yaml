@@ -1,0 +1,9 @@
+# Third file for a demo on a server where nginx already has ports 80 and 443. See "Behind an nginx" in docs/demo.md.
+# It needs COMPOSE_FILE=compose.yaml:compose.demo.yaml:compose.demo-nginx.yaml in .env.
+services:
+  web:
+    ports: !override ["127.0.0.1:${DEMO_PORT:-47080}:8080"]
+    volumes: !override
+      - ./docker/demo/Caddyfile.behind-nginx:/etc/caddy/Caddyfile:ro
+    # Nothing to keep: the certificate is nginx's business.
+    tmpfs: [/data, /config]

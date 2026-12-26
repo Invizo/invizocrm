@@ -1,0 +1,24 @@
+{
+	admin off
+}
+
+{$DEMO_HOST} {
+	encode zstd gzip
+	request_body {
+		max_size 64KB
+	}
+
+	# The photos of the example homes. Only reading, and only the public ones.
+	@photos {
+		method GET HEAD
+		path /invizo-public/demo/*
+	}
+	handle @photos {
+		reverse_proxy storage:8333
+	}
+
+	# Caddy replaces X-Forwarded-For with the address it sees, and the limits of the demo count by it.
+	handle {
+		reverse_proxy app:4700
+	}
+}

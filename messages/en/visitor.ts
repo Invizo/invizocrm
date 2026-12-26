@@ -1,0 +1,36 @@
+import type { Messages } from "@/lib/i18n/translate";
+
+/** What visitors read in emails about their enquiry or appointment, and what a public form says when something is wrong. */
+export const visitor = {
+  language: "Language",
+  type_VIEWING: "Viewing",
+  type_VALUATION: "Valuation",
+  type_OPEN_HOUSE: "Open house",
+  type_MEETING: "Meeting",
+  mail_booked: "{what} is booked",
+  mail_moved: "{what} has a new time",
+  mail_cancelled: "{what} is cancelled",
+  mail_reminder: "{what} is coming up",
+  mailHello: "Hello {name},",
+  mailAt: "{day} at {time}",
+  mailWhen: "When: {when}.",
+  mailWhere: "Where: {place}.",
+  mailContact: "Your contact: {names}.",
+  mailCancelled: "This appointment was cancelled: {when}.",
+  mailChange: "Change or cancel",
+  mailSentBy: "Sent by {agency}",
+  mailButton: "If the button does not work, open this address:",
+  answerSubject: "Your enquiry about {home}",
+  answerText:
+    "Hello {name},\n\nthank you for your enquiry about {home}. You can choose a time to see it right away. If you have questions first, just reply to this email.",
+  answerTimes: "The next free times are:",
+  answerChoose: "Choose a viewing time",
+  needName: "Enter your name.",
+  needReach: "Enter an email address or a phone number, so you can get an answer.",
+  wrongEmail: "Enter an email address like name@example.com.",
+  wrongPhone: "Enter a phone number, with the country code if it is from another country.",
+  tooLong: "This text is too long.",
+  tooMany: "Too many tries. Wait a few minutes and try again.",
+  timeTaken: "This time was just taken. Choose another one.",
+  linkGone: "This link no longer works.",
+} satisfies Messages;

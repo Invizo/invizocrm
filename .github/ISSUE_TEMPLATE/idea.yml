@@ -1,0 +1,20 @@
+name: Something is missing
+description: Describe the work you cannot do yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: work
+    attributes:
+      label: What are you trying to do?
+      description: The task in your agency, not the button you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+  - type: input
+    id: country
+    attributes:
+      label: Country
+      description: Rules and habits differ. It helps to know where this applies.

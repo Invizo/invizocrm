@@ -1,0 +1,3850 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Migrations run as the schema owner. The app opens its own connections in lib/db with less powerful users.
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_OWNER_URL")
+}
+
+// Every table with a workspaceId is separated by row-level security. New migrations end with
+// `SELECT separate_workspaces();` and lib/db/separation.test.ts fails when a table is missed.
+
+// ---------------------------------------------------------------------------------------------------------
+// People and workspaces
+// ---------------------------------------------------------------------------------------------------------
+
+/// Admins have full access. Regular users have what their roles allow.
+enum MemberKind {
+  ADMIN
+  REGULAR
+}
+
+model Workspace {
+  id                    String    @id @default(cuid())
+  name                  String
+  slug                  String    @unique
+  timeZone              String    @default("UTC")
+  currency              String    @default("USD")
+  /// Two-letter country, used to read phone numbers written without a country code.
+  country               String    @default("US")
+  /// "sqft" or "sqm"
+  areaUnit              String    @default("sqft")
+  /// First day in calendars, 1 for Monday to 7 for Sunday. Null: as usual in the country.
+  weekStart             Int?
+  /// "10115 Berlin" instead of "Riverton 10001". Null: as usual in the country.
+  postalCodeFirst       Boolean?
+  /// Languages of the public pages and of messages to clients. The first is the agency's own.
+  visitorLanguages      String[]  @default(["en"])
+  /// Only in a public demo: when this workspace is deleted. No real workspace has it.
+  demoUntil             DateTime?
+  /// Applies to every regular user, below their own roles.
+  baselineRoleId        String?
+  /// People may delete what they created themselves and is theirs, for 24 hours, without a delete right.
+  removeCreated         Boolean   @default(true)
+  /// Minutes before an event at which its agents and its contacts get a reminder.
+  remindAgents          Int[]     @default([60])
+  remindContacts        Int[]     @default([1440])
+  /// Minutes after midnight between which nothing automatic is sent to clients. Null: at any time.
+  quietFrom             Int?
+  quietTo               Int?
+  /// Offered when a deal is marked lost.
+  lostReasons           String[]  @default(["Price too high", "Chose another home", "Chose another agency", "Financing refused", "No longer moving"])
+  /// When an admin agreed that conversation text may be sent to the AI providers. Nothing is sent without it.
+  aiConsentAt           DateTime?
+  aiConsentById         String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  /// { share, minutes, from, until }: what share of messages the agency wants answered within how many minutes.
+  resultsGoal           Json?
+  /// { fee, rate }: the agency's own average fee and percent of enquiries that end in a deal. Estimates need both.
+  resultsFigures        Json?
+  /// Who gets the results of the month before by email, with their own rights on that day.
+  summaryUserIds        String[]  @default([])
+  /// After a restore nothing goes out until an admin says so.
+  sendingPausedAt       DateTime?
+  /// Days without activity before personal data is removed. Empty: kept until someone deletes it.
+  keepLeadsDays         Int?
+  keepConversationsDays Int?
+  keepLogsDays          Int?
+
+  memberships       Membership[]
+  teams             Team[]
+  branches          Branch[]
+  outgoingFeeds     OutgoingFeed[]
+  roles             Role[]
+  signInRules       SignInRules?
+  companySignIn     CompanySignIn?
+  signIns           SignInEntry[]
+  invitations       Invitation[]
+  changes           ChangeEntry[]
+  files             File[]
+  failedJobs        FailedJob[]
+  leads             Lead[]
+  contacts          Contact[]
+  companies         Company[]
+  savedViews        SavedView[]
+  leadRules         LeadRules?
+  appAccess         AppAccess?
+  appConnections    AppConnection[]
+  apiKeys           ApiKey[]
+  serviceHealth     ServiceHealth[]
+  notifications     Notification[]
+  consents          Consent[]
+  rules             Rule[]
+  ruleRuns          RuleRun[]
+  ruleSignals       RuleSignal[]
+  callbackRequests  CallbackRequest[]
+  blocked           BlockedAddress[]
+  notes             Note[]
+  imports           Import[]
+  properties        Property[]
+  propertyLog       PropertyChange[]
+  photos            PropertyPhoto[]
+  requests          Request[]
+  matches           Match[]
+  schedules         AgentSchedule[]
+  daysOff           DayOff[]
+  events            Event[]
+  eventLinks        EventLink[]
+  reminders         EventReminder[]
+  tasks             Task[]
+  calls             CallLog[]
+  pipelines         Pipeline[]
+  stages            Stage[]
+  deals             Deal[]
+  dealContacts      DealContact[]
+  offers            Offer[]
+  commissions       Commission[]
+  shares            CommissionShare[]
+  websites          Website[]
+  aiProviders       AiProvider[]
+  supportSettings   SupportWorkspaceSettings?
+  supportEndpoints  SupportEventEndpoint[]
+  supportProfiles   SupportAgentProfile[]
+  supportRoles      SupportRoleSetting[]
+  supportPresence   SupportPresence[]
+  examples          ExampleRecord[]
+  outbox            OutboxMessage[]
+  channelAccount    ChannelAccount?
+  channelNumbers    ChannelNumber[]
+  channelNotices    ChannelNotice[]
+  mailServices      MailService[]
+  templates         MessageTemplate[]
+  intakeBox         IntakeBox?
+  portalConnections PortalConnection[]
+  enquiries         Enquiry[]
+  bookingLinks      BookingLink[]
+  listingSources    ListingSource[]
+  listingItems      ListingItem[]
+  listingRuns       ListingRun[]
+  outsideAccounts   OutsideAccount[]
+  mailboxes         Mailbox[]
+  mailMessages      MailMessage[]
+  mailThreads       MailThread[]
+  mailDrafts        MailDraft[]
+  outsideCalendars  OutsideCalendar[]
+  busyTimes         BusyTime[]
+  eventCopies       EventCopy[]
+  moves             Move[]
+  espoConnection    EspoConnection?
+  espoRuns          EspoRun[]
+  espoRecords       EspoRecord[]
+  espoProblems      EspoProblem[]
+  moveFiles         MoveFile[]
+  moveRecords       MoveRecord[]
+  savedMatchings    SavedMatching[]
+  listingPortals    ListingPortal[]
+  portalListings    PortalListing[]
+}
+
+/// Marks a record that came with the example data, so all of them can be taken out again in one step.
+model ExampleRecord {
+  workspaceId String
+  recordType  String
+  recordId    String
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, recordType, recordId])
+}
+
+model User {
+  id               String   @id @default(cuid())
+  name             String
+  email            String   @unique
+  emailVerified    Boolean  @default(false)
+  image            String?
+  twoFactorEnabled Boolean  @default(false)
+  /// Interface language this person chose. Null follows the browser.
+  locale           String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  sessions           Session[]
+  accounts           Account[]
+  twoFactors         TwoFactor[]
+  oauthClients       OauthClient[]
+  oauthRefreshTokens OauthRefreshToken[]
+  oauthAccessTokens  OauthAccessToken[]
+  oauthConsents      OauthConsent[]
+  memberships        Membership[]
+  appConnections     AppConnection[]
+  teamMemberships    TeamMember[]
+  signIns            SignInEntry[]
+  invitationsSent    Invitation[]        @relation("InvitationInviter")
+}
+
+enum SignInMethod {
+  PASSWORD
+  OIDC
+  LDAP
+}
+
+model Session {
+  id              String       @id @default(cuid())
+  userId          String
+  token           String       @unique
+  expiresAt       DateTime
+  ipAddress       String?
+  userAgent       String?
+  /// The workspace this browser last worked in.
+  workspaceId     String?
+  method          SignInMethod @default(PASSWORD)
+  /// Set for company sign-in: the only workspace this session may enter.
+  onlyWorkspaceId String?
+  /// Id of the person at the provider and of the session there, for sign-out through its back channel.
+  providerSubject String?
+  providerSession String?
+  /// "Log in as": the admin who owns this session sees the workspace as this person until the given time.
+  actingAsId      String?
+  actingUntil     DateTime?
+  lastSeenAt      DateTime     @default(now())
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  oauthRefreshTokens OauthRefreshToken[]
+  oauthAccessTokens  OauthAccessToken[]
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model TwoFactor {
+  id                      String    @id @default(cuid())
+  userId                  String
+  secret                  String
+  backupCodes             String
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Tables of the sign-in library for apps that connect through the browser (lib/apps/sign-in.ts). The library writes
+/// them; their names and fields follow its schema. Lists are never left empty where the library reads "not set".
+/// An app that may ask a person to connect it: registered by hand for one workspace (referenceId), or read from the
+/// app's published client document.
+model OauthClient {
+  id                               String    @id @default(cuid())
+  clientId                         String    @unique
+  clientSecret                     String?
+  clientDiscoveryId                String?
+  disabled                         Boolean?  @default(false)
+  skipConsent                      Boolean?
+  enableEndSession                 Boolean?
+  subjectType                      String?
+  scopes                           String[]
+  clientCredentialsScopes          String[]  @default([])
+  userId                           String?
+  createdAt                        DateTime?
+  updatedAt                        DateTime?
+  name                             String?
+  uri                              String?
+  icon                             String?
+  contacts                         String[]
+  tos                              String?
+  policy                           String?
+  softwareId                       String?
+  softwareVersion                  String?
+  softwareStatement                String?
+  redirectUris                     String[]
+  postLogoutRedirectUris           String[]
+  backchannelLogoutUri             String?
+  backchannelLogoutSessionRequired Boolean?
+  tokenEndpointAuthMethod          String?
+  applicationType                  String?
+  jwks                             String?
+  jwksUri                          String?
+  grantTypes                       String[]
+  responseTypes                    String[]
+  requirePKCE                      Boolean?
+  dpopBoundAccessTokens            Boolean?  @default(false)
+  referenceId                      String?
+  metadata                         Json?
+
+  user          User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources     OauthClientResource[]
+  refreshTokens OauthRefreshToken[]
+  accessTokens  OauthAccessToken[]
+  consents      OauthConsent[]
+
+  @@index([userId])
+  @@index([referenceId])
+}
+
+/// What tokens are issued for. This installation has one: its address for AI apps.
+model OauthResource {
+  id                            String    @id @default(cuid())
+  identifier                    String    @unique
+  name                          String
+  accessTokenTtl                Int?
+  refreshTokenTtl               Int?
+  signingAlgorithm              String?
+  signingKeyId                  String?
+  allowedScopes                 String[]
+  customClaims                  Json?
+  dpopBoundAccessTokensRequired Boolean?  @default(false)
+  disabled                      Boolean?  @default(false)
+  createdAt                     DateTime?
+  updatedAt                     DateTime?
+  policyVersion                 Int?      @default(1)
+  metadata                      Json?
+
+  clients OauthClientResource[]
+}
+
+model OauthClientResource {
+  id         String    @id @default(cuid())
+  clientId   String
+  resourceId String
+  metadata   Json?
+  createdAt  DateTime?
+
+  client   OauthClient   @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  resource OauthResource @relation(fields: [resourceId], references: [identifier], onDelete: Cascade)
+
+  @@unique([clientId, resourceId])
+  @@index([resourceId])
+}
+
+/// Only the hash of a token is stored.
+model OauthRefreshToken {
+  id                      String    @id @default(cuid())
+  token                   String    @unique
+  clientId                String
+  sessionId               String?
+  userId                  String
+  referenceId             String?
+  authorizationCodeId     String?
+  resources               String[]
+  requestedUserInfoClaims String[]
+  expiresAt               DateTime
+  createdAt               DateTime
+  revoked                 DateTime?
+  rotatedAt               DateTime?
+  rotationReplayResponse  String?
+  rotationReplayExpiresAt DateTime?
+  authTime                DateTime?
+  confirmation            Json?
+  scopes                  String[]
+
+  client       OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  session      Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessTokens OauthAccessToken[]
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+}
+
+model OauthAccessToken {
+  id                      String    @id @default(cuid())
+  token                   String    @unique
+  clientId                String
+  sessionId               String?
+  userId                  String?
+  referenceId             String?
+  authorizationCodeId     String?
+  resources               String[]
+  requestedUserInfoClaims String[]
+  refreshId               String?
+  expiresAt               DateTime
+  createdAt               DateTime
+  revoked                 DateTime?
+  confirmation            Json?
+  scopes                  String[]
+
+  client  OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  session Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user    User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refresh OauthRefreshToken? @relation(fields: [refreshId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@index([refreshId])
+}
+
+/// A person's yes to one app for one workspace (referenceId).
+model OauthConsent {
+  id                      String   @id @default(cuid())
+  clientId                String
+  userId                  String?
+  referenceId             String?
+  resources               String[]
+  requestedUserInfoClaims String[]
+  scopes                  String[]
+  createdAt               DateTime
+  updatedAt               DateTime
+
+  client OauthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  user   User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([userId])
+}
+
+/// Signed statements of apps that were used once, so none works twice.
+model OauthClientAssertion {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+}
+
+/// Keys that sign tokens for apps. The private part is stored encrypted by the library.
+model Jwks {
+  id         String    @id @default(cuid())
+  publicKey  String
+  privateKey String
+  createdAt  DateTime
+  expiresAt  DateTime?
+  alg        String?
+  crv        String?
+}
+
+/// One-time link that creates an owner with a new workspace: the first one of an installation, or, when public
+/// sign-up is on, one for the email it was sent to. Only its hash is stored.
+model SetupLink {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  /// Set for public sign-up. Null for the first owner's link, which stops working once an owner exists.
+  email     String?
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+/// Failed sign-ins per email, kept for the lockout window. The email is stored as a keyed hash.
+model SignInFailure {
+  id        String   @id @default(cuid())
+  emailHash String
+  createdAt DateTime @default(now())
+
+  @@index([emailHash, createdAt])
+}
+
+model Membership {
+  id             String        @id @default(cuid())
+  workspaceId    String
+  userId         String
+  kind           MemberKind    @default(REGULAR)
+  /// New records of this person get this team.
+  defaultTeamId  String?
+  /// Set when the person was deactivated. They keep their records but cannot sign in to this workspace.
+  deactivatedAt  DateTime?
+  phone          String?
+  /// What this person may do in support. Null means no access, except for admins, who have all of it.
+  supportLevel   SupportLevel?
+  /// Visits owners to value their homes. The assistant offers this person's free times for it.
+  valuesHomes    Boolean       @default(false)
+  /// Areas in lower case this person values in. Empty: their areas of lead assignment, or every area without those.
+  valuationAreas String[]      @default([])
+  /// Kinds of home, as in PROPERTY_TYPES of lib/records/definitions.ts. Empty: every kind.
+  valuationTypes String[]      @default([])
+  /// { main, side }: names of the widgets on Today in their order. Null: the standard layout.
+  today          Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  workspace   Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  defaultTeam Team?                  @relation(fields: [defaultTeamId], references: [id], onDelete: SetNull)
+  roles       MemberRole[]
+  websites    SupportWebsiteMember[]
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+/// What regular users may do. Shapes and meaning of the JSON fields are in lib/access/permissions.ts.
+model Role {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  /// { lead: { create, read, edit, delete, stream } } or { lead: "off" }. A missing type is not set.
+  records     Json     @default("{}")
+  /// { assign: "team", export: true }. A missing permission is not set.
+  permissions Json     @default("{}")
+  /// { property: { lowestPrice: { read: false, edit: false } } }
+  fields      Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members   MemberRole[]
+  teams     TeamRole[]
+
+  @@unique([workspaceId, name])
+}
+
+model MemberRole {
+  workspaceId  String
+  membershipId String
+  roleId       String
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, roleId])
+  @@index([workspaceId, roleId])
+}
+
+/// Everyone in the team has the role.
+model TeamRole {
+  workspaceId String
+  teamId      String
+  roleId      String
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, roleId])
+  @@index([workspaceId, roleId])
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members   TeamMember[]
+  roles     TeamRole[]
+  defaultOf Membership[]
+  branch    Branch?
+  portals   ListingPortal[]
+
+  @@unique([workspaceId, name])
+}
+
+/// A property portal that takes the homes of one team directly.
+model ListingPortal {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  teamId       String
+  /// Key of the adapter in lib/portals.
+  adapter      String
+  /// What the portal gave the agency, encrypted as one text.
+  details      String
+  /// Also homes that came in from another system.
+  sourced      Boolean   @default(false)
+  /// The portal took a test listing. Before that nothing real is sent.
+  testedAt     DateTime?
+  paused       Boolean   @default(false)
+  /// Everything is taken off the portal, then the connection goes.
+  ending       Boolean   @default(false)
+  /// One run at a time. A run that lost its worker frees the portal when this time is over.
+  busyUntil    DateTime?
+  /// The portal was down or asked to wait: nothing is sent before.
+  waitUntil    DateTime?
+  tries        Int       @default(0)
+  /// "sign_in" or "down"
+  error        String?
+  failingSince DateTime?
+  comparedAt   DateTime?
+  /// Homes the portal shows that did not come from here.
+  others       Int       @default(0)
+  createdAt    DateTime  @default(now())
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  team      Team            @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  listings  PortalListing[]
+
+  @@unique([teamId, adapter])
+  @@index([workspaceId])
+}
+
+/// One home on one portal.
+model PortalListing {
+  id          String    @id @default(cuid())
+  workspaceId String
+  portalId    String
+  /// Empty when the home was deleted here. The row stays until the portal took it off.
+  propertyId  String?
+  /// Our identity of the home at the portal.
+  ref         String
+  /// The agent keeps this home off this portal.
+  off         Boolean   @default(false)
+  /// The portal holds it, as far as we know.
+  there       Boolean   @default(false)
+  /// Digest of what the portal has, and of what it refused.
+  sent        String?
+  refused     String?
+  /// What the portal said when it refused.
+  message     String?
+  answeredAt  DateTime?
+  url         String?
+  /// What the daily comparison found: { kind, ours, theirs, at }
+  difference  Json?
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  portal    ListingPortal @relation(fields: [portalId], references: [id], onDelete: Cascade)
+  property  Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  @@unique([portalId, ref])
+  @@index([workspaceId, propertyId])
+}
+
+/// An office: what a team has more when it is one. Rights go by the team alone.
+model Branch {
+  teamId      String   @id
+  workspaceId String
+  address     String?
+  /// With + and country code. Messages to this number belong to the branch.
+  phone       String?
+  /// { timezone, days: { mon: [startMinute, endMinute] | null, ... } }. Null: the hours of the workspace.
+  hours       Json?
+  /// Websites whose chats belong to it. Each website has one branch at most.
+  websiteIds  Int[]    @default([])
+  /// In lower case. Each area has one branch at most.
+  areas       String[] @default([])
+  /// Takes what no other branch does. There is always exactly one while there are branches.
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model TeamMember {
+  teamId      String
+  userId      String
+  workspaceId String
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([workspaceId, userId])
+}
+
+enum RecoveryChoice {
+  EVERYONE
+  NOT_ADMINS
+  NOBODY
+}
+
+/// How people sign in to a workspace. A missing row means the defaults here.
+model SignInRules {
+  workspaceId       String         @id
+  requireTwoStep    Boolean        @default(false)
+  twoStepByApp      Boolean        @default(true)
+  twoStepByEmail    Boolean        @default(true)
+  passwordLength    Int            @default(10)
+  passwordLetters   Int            @default(0)
+  passwordDigits    Int            @default(0)
+  passwordBothCases Boolean        @default(false)
+  recovery          RecoveryChoice @default(EVERYONE)
+  /// Hours. Null means the installation's 30 days and no idle limit.
+  sessionHours      Int?
+  idleHours         Int?
+  oneSession        Boolean        @default(false)
+  /// Addresses and ranges people may come from. Empty means anywhere.
+  allowedAddresses  String[]
+  /// People who may come from anywhere.
+  anywhereIds       String[]
+  updatedAt         DateTime       @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+/// A workspace's own sign-in system: an OpenID Connect provider or an LDAP directory.
+model CompanySignIn {
+  workspaceId        String       @id
+  method             SignInMethod
+  enabled            Boolean      @default(false)
+  /// Name on the sign-in page, for example "Lopez Homes account".
+  label              String
+  /// Address and attribute names, checked in lib/auth/company/config.ts.
+  config             Json
+  /// Client secret or directory password, encrypted.
+  secret             String?
+  createPeople       Boolean      @default(false)
+  roleIds            String[]
+  /// { "group in the company system": "team id" }
+  teamMap            Json         @default("{}")
+  /// Regular users must use this system. Admins keep their password.
+  adminsOnlyPassword Boolean      @default(false)
+  updatedAt          DateTime     @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+/// Successful, failed and refused sign-ins, kept for 90 days.
+model SignInEntry {
+  id          String       @id @default(cuid())
+  workspaceId String
+  userId      String
+  method      SignInMethod
+  /// ok, wrong_password, wrong_code, locked, address, deactivated, company_only
+  outcome     String
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime     @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+model Invitation {
+  id            String     @id @default(cuid())
+  workspaceId   String
+  email         String
+  kind          MemberKind @default(REGULAR)
+  roleIds       String[]
+  teamIds       String[]
+  defaultTeamId String?
+  /// Hash of the link's token. A resend replaces it, so the earlier link stops working.
+  tokenHash     String     @unique
+  invitedById   String?
+  expiresAt     DateTime
+  acceptedAt    DateTime?
+  cancelledAt   DateTime?
+  sentAt        DateTime   @default(now())
+  createdAt     DateTime   @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User?     @relation("InvitationInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, email])
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Change history, files, background jobs
+// ---------------------------------------------------------------------------------------------------------
+
+enum ActorKind {
+  PERSON
+  VISITOR
+  CHATBOT
+  VOICE_AGENT
+  SYSTEM
+  /// A rule. `actorId` is the run, `actorName` the rule's name.
+  AUTOMATION
+}
+
+/// Written in the same transaction as the change. The app's database users may add and read, never edit or delete.
+model ChangeEntry {
+  id          String    @id @default(cuid())
+  workspaceId String
+  actorKind   ActorKind @default(PERSON)
+  actorId     String?
+  actorName   String
+  recordType  String
+  recordId    String
+  recordLabel String
+  /// created, updated, assigned, deleted, exported, erased, merged and so on
+  action      String
+  /// { field: { from, to } }
+  changes     Json      @default("{}")
+  /// The AI app connection a person's change came through, by its name.
+  via         String?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, recordType, recordId, createdAt])
+  @@index([workspaceId, createdAt])
+}
+
+enum FileVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum FileStatus {
+  UPLOADING
+  PROCESSING
+  READY
+  REJECTED
+}
+
+model File {
+  id           String         @id @default(cuid())
+  photo        PropertyPhoto?
+  workspaceId  String
+  visibility   FileVisibility
+  status       FileStatus     @default(UPLOADING)
+  /// Storage key of the checked file. Until then, the key of the raw upload in the private bucket.
+  key          String         @unique
+  name         String
+  /// Type found in the content, not the one the browser claimed.
+  mime         String?
+  size         Int
+  width        Int?
+  height       Int?
+  /// Photo sizes by name: { small: { key, width, height }, ... }
+  sizes        Json           @default("{}")
+  /// Why the file was refused, as a code the interface puts into words.
+  problem      String?
+  /// Record the file belongs to, for the permission check on private files.
+  recordType   String?
+  recordId     String?
+  uploadedById String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, recordType, recordId])
+  @@index([status, createdAt])
+}
+
+/// A background job that failed after its last retry, kept until someone runs it again or dismisses it.
+model FailedJob {
+  id          String    @id @default(cuid())
+  workspaceId String?
+  queue       String
+  name        String
+  jobId       String
+  data        Json
+  error       String
+  attempts    Int
+  failedAt    DateTime  @default(now())
+  resolvedAt  DateTime?
+
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([queue, jobId])
+  @@index([workspaceId, resolvedAt, failedAt])
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Records. Every record table carries assignedToId, createdById, teamIds and collaboratorIds, which decide who
+// may see it (lib/access/permissions.ts), and `custom` for fields an installer adds later.
+// ---------------------------------------------------------------------------------------------------------
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CONVERTED
+  LOST
+  SPAM
+}
+
+enum LeadWant {
+  BUY
+  RENT
+  SELL
+  LET
+  VALUATION
+}
+
+model Lead {
+  id              String     @id @default(cuid())
+  workspaceId     String
+  assignedToId    String?
+  createdById     String?
+  teamIds         String[]   @default([])
+  collaboratorIds String[]   @default([])
+  custom          Json       @default("{}")
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  /// The language the person wrote or booked in. Messages to them use it.
+  language        String?
+  name            String
+  email           String?
+  /// International form, for example +13055550100.
+  phone           String?
+  wants           LeadWant?
+  budget          Decimal?   @db.Decimal(14, 2)
+  areas           String[]   @default([])
+  timeline        String?
+  source          String     @default("manual")
+  propertyId      String?
+  message         String?
+  status          LeadStatus @default(NEW)
+  tags            String[]   @default([])
+  /// Set on conversion: the contact the lead became.
+  contactId       String?
+  convertedAt     DateTime?
+  /// What else it became: [{ slug, id }].
+  became          Json       @default("[]")
+
+  erasedAt DateTime?
+  /// Set when a file import created it.
+  importId String?
+
+  workspace     Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversations SupportTicket[]
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, status, createdAt])
+  @@index([workspaceId, assignedToId])
+  @@index([teamIds], type: Gin)
+  @@index([collaboratorIds], type: Gin)
+}
+
+model Contact {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  assignedToId    String?
+  createdById     String?
+  teamIds         String[] @default([])
+  collaboratorIds String[] @default([])
+  custom          Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  name            String
+  /// The first one is the main one.
+  emails          String[] @default([])
+  /// International form. The first one is the main one.
+  phones          String[] @default([])
+  /// buyer, seller, landlord, tenant, investor, partner
+  types           String[] @default([])
+  address         String?
+  companyIds      String[] @default([])
+  tags            String[] @default([])
+
+  /// Contacts merged into this one. Their history and notes show here.
+  mergedIds String[]  @default([])
+  erasedAt  DateTime?
+  /// Set when a file import created it.
+  importId  String?
+
+  requests      Request[]
+  deals         DealContact[]
+  offers        Offer[]
+  workspace     Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversations SupportTicket[]
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, name])
+  @@index([workspaceId, assignedToId])
+  @@index([emails], type: Gin)
+  @@index([phones], type: Gin)
+  @@index([teamIds], type: Gin)
+  @@index([collaboratorIds], type: Gin)
+}
+
+model Company {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  assignedToId    String?
+  createdById     String?
+  teamIds         String[] @default([])
+  collaboratorIds String[] @default([])
+  custom          Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  name            String
+  /// agency, developer, lender, law_firm, other
+  kind            String   @default("other")
+  emails          String[] @default([])
+  phones          String[] @default([])
+  website         String?
+  address         String?
+  tags            String[] @default([])
+
+  /// Set when a file import created it.
+  importId String?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, name])
+  @@index([teamIds], type: Gin)
+  @@index([collaboratorIds], type: Gin)
+}
+
+/// A person's named set of filters, sorting and columns for one kind of record.
+model SavedView {
+  id          String   @id @default(cuid())
+  workspaceId String
+  userId      String
+  recordType  String
+  name        String
+  /// { q, filters, sort, dir, columns }
+  state       Json
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId, recordType, name])
+}
+
+enum LeadRule {
+  NEXT_IN_TURN
+  BY_AREA
+  UNASSIGNED
+}
+
+/// Who gets a new lead that no property decides. A missing row means unassigned.
+/// Whether outside AI apps may connect to this workspace, and who may connect one.
+model AppAccess {
+  workspaceId String   @id
+  allowed     Boolean  @default(false)
+  /// Roles whose members may connect an app. Empty: everyone in the workspace.
+  roleIds     String[] @default([])
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+/// An outside AI app that one person connected. It acts with that person's rights and nothing more.
+model AppConnection {
+  id          String       @id @default(cuid())
+  workspaceId String
+  userId      String
+  name        String
+  /// key: a named key the person made. app: sign-in from the app through the browser.
+  kind        String       @default("key")
+  /// SHA-256 of the key. The key itself is shown once and never stored.
+  keyHash     String?      @unique
+  /// The last four characters of the key, so a person can tell their keys apart.
+  keyEnd      String?
+  /// For sign-in through the browser: the app that was registered.
+  clientId    String?
+  /// Without this the connection only reads.
+  mayChange   Boolean      @default(false)
+  /// How the person had signed in when they made it. The sign-in rules of the workspace are applied to a call as to a
+  /// session of this kind.
+  method      SignInMethod @default(PASSWORD)
+  expiresAt   DateTime
+  endedAt     DateTime?
+  endedById   String?
+  lastUsedAt  DateTime?
+  createdAt   DateTime     @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calls     AppCall[]
+
+  @@index([workspaceId, userId])
+  @@index([workspaceId, clientId, userId])
+}
+
+/// A key for the agency's own tools. It acts for the workspace, with the record types and rights an admin chose.
+model ApiKey {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  /// SHA-256 of the key. The key itself is shown once and never stored.
+  keyHash     String    @unique
+  /// The last four characters of the key, so admins can tell keys apart.
+  keyEnd      String
+  /// lead, contact, company, property, request, deal, offer, event, task, note
+  types       String[]
+  /// Without this the key only reads.
+  mayWrite    Boolean   @default(false)
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  revokedById String?
+  createdById String
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  calls     ApiCall[]
+  requests  ApiRequestKey[]
+
+  @@index([workspaceId])
+}
+
+/// What a key asked for. Kept for 30 days.
+model ApiCall {
+  id          String   @id @default(cuid())
+  workspaceId String
+  keyId       String
+  method      String
+  /// The kind of record, never the address with its ids and filters.
+  route       String
+  status      Int
+  createdAt   DateTime @default(now())
+
+  key ApiKey @relation(fields: [keyId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, keyId, createdAt])
+  @@index([createdAt])
+}
+
+/// The answer to a request that carried a request key, so a repeat gets the same answer. Kept for 24 hours.
+model ApiRequestKey {
+  id          String   @id @default(cuid())
+  workspaceId String
+  keyId       String
+  requestKey  String
+  /// SHA-256 of method, address and body: a key used for another request is refused.
+  fingerprint String
+  /// Empty while the first request is still running.
+  status      Int?
+  answer      Json?
+  createdAt   DateTime @default(now())
+
+  key ApiKey @relation(fields: [keyId], references: [id], onDelete: Cascade)
+
+  @@unique([keyId, requestKey])
+  @@index([createdAt])
+}
+
+/// When an outside service last worked for a workspace, and when it last refused the saved access.
+model ServiceHealth {
+  workspaceId String
+  /// The id of the service in lib/integrations/services.ts
+  service     String
+  lastOkAt    DateTime?
+  refusedAt   DateTime?
+  /// What the service last said, in words and without personal data.
+  lastError   String?
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, service])
+}
+
+/// State of the parts every workspace shares: "worker", "database", "storage". Written by the worker every minute.
+model PartHealth {
+  name        String    @id
+  lastOkAt    DateTime?
+  lastErrorAt DateTime?
+  lastError   String?
+}
+
+/// What a connection called. Kept for 30 days.
+model AppCall {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  connectionId String
+  /// The function that was called.
+  name         String
+  /// ok, refused, failed or limited
+  outcome      String
+  /// The record it opened or changed, when it was one.
+  recordType   String?
+  recordId     String?
+  createdAt    DateTime @default(now())
+
+  connection AppConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, connectionId, createdAt])
+  @@index([createdAt])
+}
+
+model LeadRules {
+  workspaceId String   @id
+  rule        LeadRule @default(UNASSIGNED)
+  /// People who take turns, in order.
+  agentIds    String[]
+  /// { "brickell": "user id" }, areas in lower case
+  areas       Json     @default("{}")
+  lastAgentId String?
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  /// lead_assigned, mentioned
+  kind        String
+  recordType  String
+  recordId    String
+  recordLabel String
+  byName      String
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, userId, readAt, createdAt])
+  @@index([workspaceId, recordType, recordId])
+}
+
+enum ConsentChannel {
+  EMAIL
+  CALL
+  AI_CALL
+  TEXT
+  WHATSAPP
+}
+
+/// Every time consent was given or withdrawn. The newest entry per channel counts.
+model Consent {
+  id          String         @id @default(cuid())
+  workspaceId String
+  recordType  String
+  recordId    String
+  channel     ConsentChannel
+  allowed     Boolean
+  /// Where it came from: website form, phone call, chat, import and so on.
+  source      String
+  /// The exact wording the person saw or heard.
+  wording     String?
+  byName      String
+  createdAt   DateTime       @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, recordType, recordId, channel, createdAt])
+}
+
+/// Somebody asked to be called back. The person who should call has an open call task for it.
+model CallbackRequest {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  websiteId    Int?
+  /// "chat" or "call"
+  source       String
+  name         String
+  /// International form.
+  phone        String
+  /// When they would like the call, in their own words.
+  wanted       String?
+  reason       String?
+  /// The wording they saw or heard when they asked.
+  consentText  String?
+  leadId       String?
+  contactId    String?
+  /// The conversation they asked in.
+  ticketId     String?
+  propertyId   String?
+  assignedToId String?
+  taskId       String?   @unique
+  /// The same key asks only once.
+  requestKey   String?
+  requestedAt  DateTime  @default(now())
+  /// They were called, or the task was ticked off.
+  doneAt       DateTime?
+  /// They no longer want the call.
+  cancelledAt  DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, requestKey])
+  @@index([workspaceId, requestedAt])
+  @@index([workspaceId, phone])
+  @@index([ticketId])
+}
+
+/// An email address or phone number that may not be contacted, whichever record holds it.
+model BlockedAddress {
+  workspaceId String
+  channel     ConsentChannel
+  /// Lower case email or international phone number.
+  value       String
+  /// asked: the person said no. bounced: the address does not exist. complaint: they marked an email as spam.
+  /// undeliverable: messages of this channel do not reach the number.
+  reason      String         @default("asked")
+  createdAt   DateTime       @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, channel, value])
+}
+
+enum MessageChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum OutboxStatus {
+  /// Waits for its time.
+  QUEUED
+  /// The service refuses everything at the moment, for example because its credit is used up.
+  HELD
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  /// Not sent on purpose: no consent, too late, or the address does not exist.
+  SKIPPED
+  /// The connection broke after the message was handed over, so nobody can say whether it arrived.
+  UNKNOWN
+  CANCELLED
+}
+
+/// Every message that leaves the product. Written in the transaction of the action that caused it, sent by the worker.
+model OutboxMessage {
+  id               String         @id
+  workspaceId      String
+  channel          MessageChannel
+  status           OutboxStatus   @default(QUEUED)
+  /// What it is for: event, reminder, matches, away, alert, reply, rule and so on.
+  purpose          String
+  toAddress        String
+  /// The lead, contact or other record it belongs to.
+  recordType       String?
+  recordId         String?
+  /// Goes to a client: consent is checked at the moment of sending.
+  personal         Boolean        @default(true)
+  /// Waits for the end of the quiet hours.
+  quiet            Boolean        @default(false)
+  subject          String?
+  /// Encrypted, and emptied once the message is out or given up.
+  payload          String?
+  ticketId         String?
+  supportMessageId String?
+  runId            String?
+  mailboxId        String?
+  /// The own number a WhatsApp or text message goes out from. Empty: the first one that can send.
+  channelNumberId  String?
+  templateId       String?
+  /// The same key is written once.
+  key              String?
+  sendAfter        DateTime       @default(now())
+  /// Of no use after this, like a reminder once the viewing has begun.
+  validUntil       DateTime?
+  attempts         Int            @default(0)
+  claimedAt        DateTime?
+  /// smtp, tosend, resend, mailbox or telnyx
+  service          String?
+  providerId       String?
+  errorCode        String?
+  error            String?
+  sentAt           DateTime?
+  deliveredAt      DateTime?
+  readAt           DateTime?
+  createdById      String?
+  byName           String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, key])
+  @@index([status, sendAfter])
+  @@index([workspaceId, status, createdAt])
+  @@index([workspaceId, recordType, recordId, createdAt])
+  @@index([workspaceId, toAddress, createdAt])
+  @@index([workspaceId, providerId])
+  @@index([workspaceId, supportMessageId])
+  @@index([supportMessageId])
+}
+
+/// The service that sends the workspace's email. Without an active row the server setting is used.
+model MailService {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  /// tosend, resend or smtp
+  kind         String
+  /// False while the test email has not been confirmed.
+  active       Boolean   @default(false)
+  fromName     String
+  fromEmail    String
+  /// API key or password, encrypted.
+  secret       String?
+  secretHint   String?
+  host         String?
+  port         Int?
+  /// tls from the start, or starttls after connecting
+  security     String?
+  userName     String?
+  /// Checks notices about bounces, encrypted.
+  hookSecret   String?
+  /// Part of the address the service sends its notices to.
+  hookToken    String    @unique
+  lastNoticeAt DateTime?
+  /// Set while the service refuses everything: key, credit or sender.
+  pausedCode   String?
+  pausedReason String?
+  pausedAt     DateTime?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  activeAt     DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, active])
+}
+
+/// The agency's own account for WhatsApp and text messages.
+model ChannelAccount {
+  id           String    @id @default(cuid())
+  workspaceId  String    @unique
+  provider     String    @default("telnyx")
+  /// Encrypted.
+  apiKey       String
+  keyHint      String
+  /// Checks that a notice comes from the provider. Not a secret.
+  publicKey    String
+  /// Part of the address the provider sends messages to.
+  hookToken    String    @unique
+  profileId    String?
+  /// Countries messages may go to, as two letters each.
+  countries    String[]  @default([])
+  balance      Decimal?  @db.Decimal(14, 4)
+  currency     String?
+  /// key, balance or setup: what the last check found.
+  problem      String?
+  problemText  String?
+  checkedAt    DateTime?
+  lastNoticeAt DateTime?
+  /// Notices up to here were fetched again after an outage.
+  fetchedUntil DateTime  @default(now())
+  /// Set when more messages were missed than could be fetched.
+  gapFrom      DateTime?
+  gapTo        DateTime?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+/// A connected WhatsApp or text number. Its messages belong to one website, whose team and chatbot answer.
+model ChannelNumber {
+  id          String         @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  channel     MessageChannel
+  /// With + and country code.
+  number      String
+  name        String?
+  outsideId   String?
+  /// The WhatsApp Business account its templates belong to.
+  accountId   String?
+  /// waiting, ready or refused
+  state       String         @default("waiting")
+  stateText   String?
+  quality     String?
+  botEnabled  Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  website   Website         @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  tickets   SupportTicket[]
+
+  @@unique([workspaceId, channel, number])
+}
+
+/// What the provider sent. Stored first and worked through after, so nothing is lost and nothing counts twice.
+model ChannelNotice {
+  id          String    @id @default(cuid())
+  workspaceId String
+  eventId     String
+  /// Encrypted, and emptied once it was worked through.
+  payload     String?
+  attempts    Int       @default(0)
+  error       String?
+  receivedAt  DateTime  @default(now())
+  doneAt      DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, eventId])
+  @@index([doneAt, receivedAt])
+}
+
+model MessageTemplate {
+  id            String         @id @default(cuid())
+  workspaceId   String
+  /// Whose template it is. Null: everyone in the workspace uses it.
+  ownerId       String?
+  channel       MessageChannel
+  name          String
+  subject       String?
+  /// Email: a list of blocks. SMS and WhatsApp: one text block.
+  blocks        Json
+  /// WhatsApp only: the approved template at the provider.
+  outsideId     String?
+  outsideName   String?
+  language      String?
+  /// waiting, approved, refused or paused
+  state         String?
+  stateReason   String?
+  updatedByName String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, channel, ownerId])
+}
+
+model Note {
+  id          String   @id @default(cuid())
+  workspaceId String
+  recordType  String
+  recordId    String
+  authorId    String?
+  authorName  String
+  text        String
+  mentionIds  String[] @default([])
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, recordType, recordId, createdAt])
+}
+
+model Import {
+  id          String    @id @default(cuid())
+  workspaceId String
+  recordType  String
+  fileName    String
+  createdById String
+  created     Int
+  /// Column headings of the file, so the refused rows can be downloaded, corrected and imported again.
+  headers     String[]  @default([])
+  /// Rows that were not imported, as typed: [{ row, reason, cells }]
+  refused     Json      @default("[]")
+  createdAt   DateTime  @default(now())
+  undoneAt    DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+/// Everything an agency brings over from its earlier software, from several files, in one step that can be undone.
+model Move {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  createdById  String
+  /// draft, done or undone
+  state        String    @default("draft")
+  /// People and companies that are here already are linked instead of added again.
+  skipKnown    Boolean   @default(true)
+  /// The admin decided to bring records in although what they point to is missing.
+  withoutLinks Boolean   @default(false)
+  /// Stage of the earlier software to a stage here: { "Offer made": stageId }
+  stages       Json      @default("{}")
+  /// The counts of the finished move, and what an undo kept.
+  report       Json?
+  createdAt    DateTime  @default(now())
+  doneAt       DateTime?
+  undoneAt     DateTime?
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  files     MoveFile[]
+  records   MoveRecord[]
+
+  @@index([workspaceId, createdAt])
+}
+
+model MoveFile {
+  id          String   @id @default(cuid())
+  workspaceId String
+  moveId      String
+  /// contacts, leads, companies, properties, deals or notes
+  kind        String
+  /// espocrm, hubspot or table
+  product     String
+  fileName    String
+  headers     String[]
+  /// One entry per column: the field it fills, or null when it is left out.
+  matching    Json
+  /// Cells as typed. After the move only the refused rows stay, for 30 days: [{ row, reason, cells }]
+  rows        Json
+  total       Int
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  move      Move      @relation(fields: [moveId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, moveId])
+}
+
+/// What a move created, with its number in the earlier software.
+model MoveRecord {
+  id          String  @id @default(cuid())
+  workspaceId String
+  moveId      String
+  product     String
+  recordType  String
+  recordId    String
+  oldId       String?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  move      Move      @relation(fields: [moveId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, moveId])
+  @@index([workspaceId, product, oldId])
+}
+
+/// Which column of an export fills which field. Saved under a name and passed on as a file.
+model SavedMatching {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  kind        String
+  /// { "Column heading": field or null }
+  columns     Json
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, kind, name])
+}
+
+enum PropertyStatus {
+  DRAFT
+  ACTIVE
+  UNDER_OFFER
+  SOLD
+  RENTED
+  WITHDRAWN
+  ARCHIVED
+}
+
+enum PropertyPurpose {
+  SALE
+  RENT
+}
+
+/// A home, plot or commercial space. `name` is the street address, which leads every screen.
+model Property {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  assignedToId    String?
+  createdById     String?
+  teamIds         String[] @default([])
+  collaboratorIds String[] @default([])
+  custom          Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  name            String
+
+  status        PropertyStatus  @default(DRAFT)
+  purpose       PropertyPurpose @default(SALE)
+  /// house, apartment, townhouse, villa, land, office, retail, industrial, other
+  type          String?
+  price         Decimal?        @db.Decimal(14, 2)
+  currency      String
+  /// District or neighbourhood, the part shown when the exact address is hidden.
+  area          String?
+  city          String?
+  postalCode    String?
+  latitude      Float?
+  longitude     Float?
+  hideAddress   Boolean         @default(false)
+  bedrooms      Int?
+  bathrooms     Int?
+  /// In the workspace's unit.
+  interiorSize  Int?
+  lotSize       Int?
+  floor         Int?
+  yearBuilt     Int?
+  energyRating  String?
+  features      String[]        @default([])
+  description   String?
+  listingNumber String?
+  /// Contacts who own it. Never leaves the team.
+  ownerIds      String[]        @default([])
+  tags          String[]        @default([])
+  importId      String?
+
+  /// Day it was sold or rented.
+  closedOn    DateTime? @db.Date
+  /// Address of the public page. Set when first published and kept.
+  publicSlug  String?   @unique
+  publishedAt DateTime?
+
+  workspace     Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  log           PropertyChange[]
+  photos        PropertyPhoto[]
+  matches       Match[]
+  deals         Deal[]
+  conversations SupportTicket[]
+  listing       ListingItem?
+  portals       PortalListing[]
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, status, purpose])
+  @@index([workspaceId, assignedToId])
+  @@index([ownerIds], type: Gin)
+  @@index([teamIds], type: Gin)
+  @@index([collaboratorIds], type: Gin)
+}
+
+/// Status and price over time. Matching reads it, and it stays when the general history is trimmed.
+model PropertyChange {
+  id          String   @id @default(cuid())
+  workspaceId String
+  propertyId  String
+  /// "status" or "price"
+  kind        String
+  from        String?
+  to          String?
+  byName      String
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  property  Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, propertyId, createdAt])
+}
+
+model PropertyPhoto {
+  id          String  @id @default(cuid())
+  workspaceId String
+  propertyId  String
+  fileId      String  @unique
+  /// The first photo is the cover.
+  position    Int
+  /// Read aloud to people who cannot see the photo.
+  description String?
+  floorPlan   Boolean @default(false)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  property  Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  file      File      @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, propertyId, position])
+}
+
+enum RequestStatus {
+  OPEN
+  PAUSED
+  CLOSED
+}
+
+/// What a buyer or renter looks for.
+model Request {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  assignedToId    String?
+  createdById     String?
+  teamIds         String[] @default([])
+  collaboratorIds String[] @default([])
+  custom          Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  name            String
+
+  contactId    String
+  status       RequestStatus   @default(OPEN)
+  purpose      PropertyPurpose @default(SALE)
+  types        String[]        @default([])
+  areas        String[]        @default([])
+  priceMin     Decimal?        @db.Decimal(14, 2)
+  priceMax     Decimal?        @db.Decimal(14, 2)
+  sizeMin      Int?
+  sizeMax      Int?
+  bedroomsMin  Int?
+  bathroomsMin Int?
+  mustHave     String[]        @default([])
+  moveDate     DateTime?       @db.Date
+  /// cash, approved, in_progress, needed
+  financing    String?
+  notes        String?
+  tags         String[]        @default([])
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  matches   Match[]
+
+  @@index([workspaceId, status])
+  @@index([workspaceId, contactId])
+  @@index([workspaceId, assignedToId])
+  @@index([teamIds], type: Gin)
+  @@index([collaboratorIds], type: Gin)
+}
+
+enum MatchState {
+  NEW
+  SUGGESTED
+  INTERESTED
+  VIEWING
+  DECLINED
+}
+
+model Match {
+  id          String     @id @default(cuid())
+  workspaceId String
+  requestId   String
+  propertyId  String
+  /// 0 to 100
+  score       Int
+  /// [{ criterion, fit: "yes" | "close" | "no" | "unknown", ... }]
+  details     Json
+  state       MatchState @default(NEW)
+  reason      String?
+  /// Price and status when it was declined. A change brings the property back.
+  declinedAt  Json?
+  /// "price" or "status" when a declined property came back.
+  returned    String?
+  sentAt      DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  request   Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  property  Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, propertyId])
+  @@index([workspaceId, propertyId])
+}
+
+/// When a person can be booked. Without a row the workspace's usual hours apply.
+model AgentSchedule {
+  id               String @id @default(cuid())
+  workspaceId      String
+  userId           String
+  timeZone         String
+  /// { "1": [["09:00", "18:00"]] } with 1 for Monday to 7 for Sunday
+  hours            Json
+  bufferMinutes    Int    @default(30)
+  viewingMinutes   Int    @default(30)
+  /// Length of a valuation visit at an owner's home.
+  valuationMinutes Int    @default(60)
+  /// Visitors cannot book sooner than this.
+  noticeMinutes    Int    @default(120)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+}
+
+/// Whole days in the person's own time zone, both ends included.
+model DayOff {
+  id          String   @id @default(cuid())
+  workspaceId String
+  userId      String
+  from        DateTime @db.Date
+  to          DateTime @db.Date
+  reason      String?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, userId, to])
+}
+
+enum EventType {
+  VIEWING
+  VALUATION
+  OPEN_HOUSE
+  MEETING
+}
+
+enum EventStatus {
+  PLANNED
+  DONE
+  CANCELLED
+}
+
+model Event {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  createdById     String?
+  teamIds         String[] @default([])
+  collaboratorIds String[] @default([])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  /// The language the guest booked in, for the confirmation and the reminders.
+  language   String?
+  type       EventType
+  status     EventStatus @default(PLANNED)
+  name       String
+  startsAt   DateTime
+  endsAt     DateTime
+  /// When this time was chosen. Reminders that were due before then are not sent.
+  timeSetAt  DateTime    @default(now())
+  /// The zone the time was chosen in, used in messages to contacts.
+  timeZone   String
+  place      String?
+  notes      String?
+  /// People of the agency who attend. Each of them sees and may change the event.
+  agentIds   String[]
+  contactIds String[]    @default([])
+  leadId     String?
+  propertyId String?
+  dealId     String?
+  /// The conversation it was booked from.
+  ticketId   String?
+  /// For a valuation the assistant booked: what the owner said. Shape in lib/calendar/valuers.ts.
+  visit      Json?
+
+  /// person, chatbot, voice_agent, contact
+  source       String    @default("person")
+  /// Sent with a booking so that a repeated request does not book twice.
+  requestKey   String?
+  cancelledBy  String?
+  /// 1 (not interested) to 5 (wants it), with the note, after a viewing.
+  interest     Int?
+  feedback     String?
+  feedbackAt   DateTime?
+  feedbackById String?
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  links     EventLink[]
+  reminders EventReminder[]
+
+  @@unique([workspaceId, requestKey])
+  @@index([workspaceId, startsAt])
+  @@index([workspaceId, propertyId])
+  @@index([workspaceId, ticketId])
+  @@index([agentIds], type: Gin)
+  @@index([contactIds], type: Gin)
+}
+
+/// Lets a contact change or cancel an event from their email, until it starts.
+/// Lets the contact or lead of an event change it from their email.
+model EventLink {
+  id          String  @id @default(cuid())
+  workspaceId String
+  eventId     String
+  /// One of the two.
+  contactId   String?
+  leadId      String?
+  tokenHash   String  @unique
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, eventId])
+}
+
+/// One row per reminder, written before it is sent, so nobody gets one twice.
+model EventReminder {
+  id          String   @id @default(cuid())
+  workspaceId String
+  eventId     String
+  /// "user:<id>" or "contact:<id>"
+  person      String
+  /// Start of the event and minutes before it. A moved event is reminded again.
+  startsAt    DateTime
+  minutes     Int
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, person, startsAt, minutes])
+  @@index([workspaceId])
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+model Task {
+  id              String       @id @default(cuid())
+  workspaceId     String
+  assignedToId    String?
+  createdById     String?
+  teamIds         String[]     @default([])
+  collaboratorIds String[]     @default([])
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  name            String
+  /// "task", or "call" for a planned call
+  kind            String       @default("task")
+  dueAt           DateTime?
+  priority        TaskPriority @default(NORMAL)
+  notes           String?
+  /// Set when done.
+  doneAt          DateTime?
+  recordType      String?
+  recordId        String?
+  /// Place in the closing checklist of the deal it belongs to. Empty for ordinary tasks.
+  step            Int?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, assignedToId, doneAt, dueAt])
+  @@index([workspaceId, recordType, recordId])
+}
+
+/// A phone call, logged by a person or made by the voice agent.
+model CallLog {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  assignedToId    String?
+  createdById     String?
+  teamIds         String[] @default([])
+  collaboratorIds String[] @default([])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  /// Lead or contact the call was with.
+  recordType      String?
+  recordId        String?
+  phone           String?
+  /// "in" or "out"
+  direction       String
+  startedAt       DateTime
+  seconds         Int?
+  /// answered, no_answer, voicemail, busy, wrong_number
+  result          String
+  note            String?
+  /// "person" or "voice_agent"
+  source          String   @default("person")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, startedAt])
+  @@index([workspaceId, recordType, recordId])
+}
+
+enum StageOutcome {
+  OPEN
+  WON
+  LOST
+}
+
+model Pipeline {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  position    Int
+  archivedAt  DateTime?
+  /// Steps a deal gets when an offer is accepted: [{ name, days, personId }]. Without a person the deal's agent does it.
+  checklist   Json      @default("[]")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  stages    Stage[]
+
+  @@index([workspaceId, position])
+}
+
+model Stage {
+  id             String       @id @default(cuid())
+  workspaceId    String
+  pipelineId     String
+  name           String
+  outcome        StageOutcome @default(OPEN)
+  /// 0 to 100, for the forecast.
+  probability    Int
+  /// A deal that stays longer is marked as stuck.
+  stuckAfterDays Int?
+  position       Int
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pipeline  Pipeline  @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  deals     Deal[]
+
+  @@index([workspaceId, pipelineId, position])
+}
+
+/// A sale, purchase or rental from first interest to closing.
+model Deal {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  /// The agent who leads the deal.
+  assignedToId    String?
+  createdById     String?
+  teamIds         String[] @default([])
+  collaboratorIds String[] @default([])
+  custom          Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  name            String
+
+  stageId    String
+  stageSince DateTime  @default(now())
+  /// Other agents on the deal, with the same rights as the one who leads it.
+  agentIds   String[]  @default([])
+  propertyId String?
+  value      Decimal?  @db.Decimal(14, 2)
+  currency   String
+  closeOn    DateTime? @db.Date
+  source     String    @default("manual")
+  tags       String[]  @default([])
+  /// Set when the deal is won or lost.
+  finalPrice Decimal?  @db.Decimal(14, 2)
+  closedOn   DateTime? @db.Date
+  lostReason String?
+
+  workspace  Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  stage      Stage         @relation(fields: [stageId], references: [id], onDelete: NoAction)
+  property   Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  contacts   DealContact[]
+  offers     Offer[]
+  commission Commission?
+
+  @@index([workspaceId, stageId, stageSince])
+  @@index([workspaceId, assignedToId])
+  @@index([workspaceId, propertyId])
+  @@index([agentIds], type: Gin)
+  @@index([teamIds], type: Gin)
+  @@index([collaboratorIds], type: Gin)
+}
+
+model DealContact {
+  id          String @id @default(cuid())
+  workspaceId String
+  dealId      String
+  contactId   String
+  /// buyer, seller, landlord, tenant, lawyer, lender
+  part        String
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([dealId, contactId, part])
+  @@index([workspaceId, contactId])
+}
+
+enum OfferStatus {
+  DRAFT
+  SUBMITTED
+  COUNTERED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+}
+
+model Offer {
+  id          String   @id @default(cuid())
+  workspaceId String
+  dealId      String
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  /// The offer this one answers.
+  answersId  String?
+  /// Who made it: "buyer" (or tenant) or "seller" (or landlord).
+  side       String      @default("buyer")
+  status     OfferStatus @default(DRAFT)
+  amount     Decimal     @db.Decimal(14, 2)
+  currency   String
+  /// Buyer or tenant.
+  contactId  String?
+  offeredOn  DateTime    @db.Date
+  expiresAt  DateTime?
+  remindedAt DateTime?
+  conditions String?
+  decidedAt  DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  contact   Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  answers   Offer?    @relation("OfferAnswers", fields: [answersId], references: [id], onDelete: SetNull)
+  answered  Offer[]   @relation("OfferAnswers")
+
+  @@index([workspaceId, dealId, createdAt])
+  @@index([workspaceId, contactId])
+  @@index([status, expiresAt])
+}
+
+/// What the agency earns with a deal, in the deal's currency.
+model Commission {
+  dealId      String   @id
+  workspaceId String
+  /// Percent of the price, or a fixed amount. One of the two is set.
+  rate        Decimal? @db.Decimal(6, 3)
+  amount      Decimal? @db.Decimal(14, 2)
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal              @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  shares    CommissionShare[]
+
+  @@index([workspaceId])
+}
+
+/// One part of a commission. The parts of a deal make 100 percent.
+model CommissionShare {
+  id          String    @id @default(cuid())
+  workspaceId String
+  dealId      String
+  /// agency, agent or partner
+  kind        String
+  /// The agent.
+  userId      String?
+  /// The outside partner.
+  name        String?
+  percent     Decimal   @db.Decimal(6, 3)
+  paidAmount  Decimal   @default(0) @db.Decimal(14, 2)
+  paidOn      DateTime? @db.Date
+  position    Int
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  commission Commission @relation(fields: [dealId], references: [dealId], onDelete: Cascade)
+
+  @@index([workspaceId, dealId, position])
+  @@index([workspaceId, userId])
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Support: websites, conversations, help center and chatbot
+// ---------------------------------------------------------------------------------------------------------
+
+/// What a member may do in support. A member without a level has no access to it, except admins.
+enum SupportLevel {
+  manager
+  agent
+  junior
+}
+
+/// One public website of the agency with its own chat window, chatbot and help center.
+model Website {
+  id          Int       @id @default(autoincrement())
+  workspaceId String
+  name        String
+  /// Last part of the address of its help center.
+  slug        String
+  url         String?
+  logo        String?
+  /// Letters in front of its conversation numbers, such as HH-12.
+  supportCode String?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace             Workspace                  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  supportSettings       SupportSettings?
+  supportTags           SupportTag[]
+  supportMacros         SupportMacro[]
+  supportTickets        SupportTicket[]
+  channelNumbers        ChannelNumber[]
+  supportCounters       SupportCounter[]
+  helpCollections       HelpCollection[]
+  helpArticles          HelpArticle[]
+  helpSearchLogs        HelpSearchLog[]
+  supportWebsiteMembers SupportWebsiteMember[]
+  slugAliases           WebsiteSlugAlias[]
+  supportBot            SupportBot?
+  botSources            BotSource[]
+  botPassages           BotPassage[]
+  botTurns              BotTurn[]
+  botUnanswereds        BotUnanswered[]
+  botReviews            BotReview[]
+  botChecks             BotCheck[]
+  supportWidget         SupportWidget?
+  supportFlows          SupportFlow[]
+  supportEarlyTypings   SupportEarlyTyping[]
+  listingPagesOf        SupportWorkspaceSettings[]
+  supportIdentitys      SupportIdentity[]
+  supportVisitors       SupportVisitor[]
+  botActions            BotAction[]
+
+  @@unique([workspaceId, slug])
+  @@unique([workspaceId, supportCode])
+}
+
+/// A former help center address, so that old links keep working after a rename.
+model WebsiteSlugAlias {
+  workspaceId String
+  slug        String
+  websiteId   Int
+  website     Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@id([workspaceId, slug])
+  @@index([websiteId])
+}
+
+/// A model provider of the workspace. They are tried in order of position.
+model AiProvider {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  /// "anthropic", "openai", "deepseek", "glm" or "other"
+  kind         String
+  name         String
+  /// Only for "other": an OpenAI-compatible address, up to and including its version part.
+  baseUrl      String?
+  model        String
+  keyEncrypted String
+  keyHint      String
+  position     Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([workspaceId, position])
+}
+
+enum SupportTicketStatus {
+  OPEN
+  PENDING
+  SOLVED
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SupportTicketChannel {
+  CHAT
+  WHATSAPP
+  SMS
+}
+
+enum SupportAuthorType {
+  VISITOR
+  AGENT
+  NOTE
+  SYSTEM
+}
+
+enum HelpArticleStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Support settings for the whole workspace; a website overrides hours, targets and translation on SupportSettings.
+model SupportWorkspaceSettings {
+  id                String    @id @default(cuid())
+  workspaceId       String    @unique
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  /// First-reply target in minutes per priority: { LOW, NORMAL, HIGH, URGENT }.
+  firstReplyMinutes Json      @default("{\"LOW\":1440,\"NORMAL\":480,\"HIGH\":120,\"URGENT\":60}")
+  /// { timezone, days: { mon: [startMinute, endMinute] | null, ... } }
+  businessHours     Json      @default("{\"timezone\":\"UTC\",\"days\":{\"mon\":[540,1020],\"tue\":[540,1020],\"wed\":[540,1020],\"thu\":[540,1020],\"fri\":[540,1020],\"sat\":null,\"sun\":null}}")
+  /// { tag: [userId] }: who takes a hand-off carrying that tag; empty means the shared queue.
+  topicRouting      Json      @default("{}")
+  /// Conversations with one of these tags never go to a junior on their own.
+  agentOnlyTags     String[]  @default([])
+  /// Time-to-solve target in business minutes per priority: { LOW, NORMAL, HIGH, URGENT }.
+  resolutionMinutes Json      @default("{\"LOW\":4320,\"NORMAL\":1440,\"HIGH\":480,\"URGENT\":240}")
+  translateEnabled  Boolean   @default(false)
+  /// BCP 47 code of the language the team reads and writes.
+  teamLanguage      String    @default("en")
+  translateReview   Boolean   @default(true)
+  translateMark     Boolean   @default(true)
+  /// The website whose chat the public listing pages show; none means no chat there.
+  listingWebsiteId  Int?
+  listingWebsite    Website?  @relation(fields: [listingWebsiteId], references: [id], onDelete: SetNull)
+  /// How many assistant conversations without a sign of trouble the weekly review takes at random.
+  reviewRandom      Int       @default(5)
+  /// The conversations for the review were chosen up to here.
+  reviewPickedAt    DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model SupportSettings {
+  id                String   @id @default(cuid())
+  workspaceId       String
+  websiteId         Int      @unique
+  website           Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  /// This website's own first-reply targets; null uses the workspace default (SupportWorkspaceSettings).
+  firstReplyMinutes Json?
+  /// This website's own time-to-solve targets; null uses the workspace default.
+  resolutionMinutes Json?
+  /// This website's own business hours; null uses the workspace default.
+  businessHours     Json?
+  /// The four translate* fields below apply only when true; otherwise the workspace default does.
+  translateCustom   Boolean  @default(false)
+  nextTicketNumber  Int      @default(1)
+  translateEnabled  Boolean  @default(false)
+  /// BCP 47 code of the language the team reads and writes.
+  teamLanguage      String   @default("en")
+  /// A translated reply is previewed before it is sent.
+  translateReview   Boolean  @default(true)
+  /// The visitor is told a reply was translated and can read the original.
+  translateMark     Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([workspaceId])
+}
+
+model SupportTag {
+  id          String   @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  website     Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  name        String
+  createdAt   DateTime @default(now())
+
+  @@unique([websiteId, name])
+  @@index([workspaceId, websiteId])
+}
+
+/// A saved reply. websiteId null: offered in every website (unique per workspace by name, a partial index in SQL).
+model SupportMacro {
+  id          String   @id @default(cuid())
+  workspaceId String
+  websiteId   Int?
+  website     Website? @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  name        String
+  body        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([websiteId, name])
+  @@index([workspaceId, websiteId])
+}
+
+model SupportTicket {
+  id                String                @id @default(cuid())
+  workspaceId       String
+  websiteId         Int
+  website           Website               @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  number            Int
+  visitorKey        String?
+  /// The visitor record of a guest. A person the host page identified is in SupportIdentity instead.
+  visitorId         String?
+  visitor           SupportVisitor?       @relation(fields: [visitorId], references: [id], onDelete: SetNull)
+  contactId         String?
+  contact           Contact?              @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  leadId            String?
+  lead              Lead?                 @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  /// The home the visitor was looking at when they wrote, or the one a teammate chose.
+  propertyId        String?
+  property          Property?             @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  /// Address of the page the conversation started on.
+  page              String?
+  requesterEmail    String?
+  requesterName     String?
+  requesterPhone    String?
+  /// One email per absence: set when a reply was written while the visitor was gone, cleared when they return.
+  awayEmailAt       DateTime?
+  /// WAITING, SENT or FAILED.
+  awayEmailState    String?
+  subject           String
+  status            SupportTicketStatus   @default(OPEN)
+  priority          SupportTicketPriority @default(NORMAL)
+  channel           SupportTicketChannel
+  /// The number the person wrote to. Null for the chat, or once the number was taken away.
+  channelNumberId   String?
+  channelNumber     ChannelNumber?        @relation(fields: [channelNumberId], references: [id], onDelete: SetNull)
+  assigneeId        String?
+  tags              String[]              @default([])
+  isSpam            Boolean               @default(false)
+  /// BCP 47 code detected from the visitor or chosen by a teammate.
+  visitorLanguage   String?
+  /// The language of the chat window the visitor used. Emails about a booking follow it.
+  chatLanguage      String?
+  translateOff      Boolean               @default(false)
+  /// The subject in the team's language, when the visitor wrote in another.
+  translatedSubject String?
+  dueAt             DateTime?
+  firstResponseAt   DateTime?
+  solvedAt          DateTime?
+  /// Parked until this time: out of the working views, back when it passes or the visitor writes.
+  snoozedUntil      DateTime?
+  snoozedById       String?
+  /// { text, points[], writtenAt, messageCount, by: userId | "handoff" } written by the AI for the team.
+  summary           Json?
+  lastActivityAt    DateTime              @default(now())
+  lastMessageAuthor SupportAuthorType?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  messages          SupportMessage[]
+  typing            SupportTyping[]
+
+  flowRun    SupportFlowRun?
+  mentions   SupportMention[]
+  notices    SupportNotificationState[]
+  readStates SupportReadState[]
+  rating     SupportRating?
+
+  alertsSent SupportAlertSent[]
+  reviews    BotReview[]
+
+  @@unique([websiteId, number])
+  @@index([workspaceId, websiteId, status, lastActivityAt(sort: Desc)])
+  @@index([workspaceId, websiteId, assigneeId, status])
+  @@index([workspaceId, websiteId, visitorKey])
+  @@index([workspaceId, contactId])
+  @@index([workspaceId, leadId])
+  @@index([workspaceId, propertyId])
+  @@index([snoozedUntil])
+}
+
+/// Where Support events go: a signed webhook or a Slack incoming webhook. websiteId null covers every website.
+model SupportEventEndpoint {
+  id                  String                 @id @default(cuid())
+  workspaceId         String
+  workspace           Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  websiteId           Int?
+  /// webhook | slack
+  kind                String
+  name                String
+  urlEncrypted        String                 @db.Text
+  /// Host only, safe to show.
+  urlHint             String
+  /// Signing secret for webhooks; Slack has none.
+  secretEncrypted     String?                @db.Text
+  events              String[]
+  /// Slack only: include the start of the visitor's message.
+  includePreview      Boolean                @default(true)
+  active              Boolean                @default(true)
+  consecutiveFailures Int                    @default(0)
+  pausedReason        String?
+  /// Who added it. Empty for connections made before this was kept.
+  createdById         String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  deliveries          SupportEventDelivery[]
+
+  @@index([workspaceId])
+}
+
+/// One Support event sent to one endpoint, with its attempts. Kept 30 days.
+model SupportEventDelivery {
+  id             String               @id @default(cuid())
+  workspaceId    String
+  endpointId     String
+  endpoint       SupportEventEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  /// Same id on every retry, so a receiver can ignore repeats.
+  eventId        String
+  eventType      String
+  payload        Json
+  isTest         Boolean              @default(false)
+  /// pending | delivered | failed | blocked
+  status         String               @default("pending")
+  attempts       Int                  @default(0)
+  lastStatusCode Int?
+  lastError      String?
+  /// When the next try is due, while one is waiting.
+  nextTryAt      DateTime?
+  /// How often a person sent it again.
+  sentAgain      Int                  @default(0)
+  deliveredAt    DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@unique([endpointId, eventId])
+  @@index([endpointId, createdAt(sort: Desc)])
+  @@index([createdAt])
+}
+
+model SupportMessage {
+  id           String            @id @default(cuid())
+  workspaceId  String
+  websiteId    Int
+  ticketId     String
+  ticket       SupportTicket     @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorType   SupportAuthorType
+  authorUserId String?
+  body         String
+  attachments  Json?
+  /// Homes sent as cards. Only their ids are kept, so a card always shows what may be published now.
+  propertyIds  String[]          @default([])
+  /// { status, from, to, text }: `body` is what was exchanged with the visitor, `text` is the team's side.
+  translation  Json?
+  /// For an internal note replying in a thread: the id of the note that opened it.
+  threadId     String?
+  /// The id at the messaging service of a message that came in. The same one is kept once.
+  outsideId    String?
+  createdAt    DateTime          @default(now())
+
+  @@unique([workspaceId, outsideId])
+  @@index([workspaceId, ticketId, createdAt])
+}
+
+/// A teammate @mentioned in an internal note; unread until they open it.
+model SupportMention {
+  id          String        @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  ticketId    String
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId      String
+  byUserId    String?
+  snippet     String
+  createdAt   DateTime      @default(now())
+  readAt      DateTime?
+
+  @@index([userId, readAt])
+  @@index([workspaceId, websiteId, ticketId])
+}
+
+/// Assignment and breaching-soon notices per member and ticket; replies and new tickets come from SupportReadState.
+model SupportNotificationState {
+  id          String        @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  ticketId    String
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId      String
+  /// ASSIGNED | BREACHING | UNSNOOZED | ESCALATED | UNASSIGNED
+  kind        String
+  createdAt   DateTime      @default(now())
+  readAt      DateTime?
+
+  @@unique([userId, ticketId, kind])
+  @@index([userId, readAt])
+}
+
+/// Which tickets a member has read, so unread never needs a scan of messages.
+model SupportReadState {
+  workspaceId String
+  websiteId   Int
+  userId      String
+  ticketId    String
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  readAt      DateTime      @default(now())
+  favorite    Boolean       @default(false)
+
+  @@id([userId, ticketId])
+  @@index([workspaceId, websiteId, userId])
+}
+
+/// Running counts (monthly allowance, unread) so they are never computed by scanning rows.
+model SupportCounter {
+  workspaceId String
+  websiteId   Int
+  website     Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  key         String
+  period      String
+  value       Int     @default(0)
+
+  @@id([workspaceId, websiteId, key, period])
+}
+
+model HelpCollection {
+  id          String        @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  website     Website       @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  title       String
+  slug        String
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  articles    HelpArticle[]
+
+  @@unique([websiteId, slug])
+  @@index([workspaceId, websiteId])
+}
+
+model HelpArticle {
+  id           String                   @id @default(cuid())
+  workspaceId  String
+  websiteId    Int
+  website      Website                  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  collectionId String?
+  collection   HelpCollection?          @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  title        String
+  slug         String
+  body         String
+  status       HelpArticleStatus        @default(DRAFT)
+  /// Whether the support bot may answer from this article.
+  botEnabled   Boolean                  @default(true)
+  /// Generated column (title weight A, body weight B) for full-text search; see the support_desk migration.
+  searchVector Unsupported("tsvector")?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  feedback     HelpArticleFeedback[]
+
+  @@unique([websiteId, slug])
+  @@index([workspaceId, websiteId, status])
+  @@index([searchVector], type: Gin)
+}
+
+model HelpArticleFeedback {
+  id          String      @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  articleId   String
+  article     HelpArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  helpful     Boolean
+  createdAt   DateTime    @default(now())
+
+  @@index([workspaceId, websiteId, articleId])
+}
+
+model HelpSearchLog {
+  id             String   @id @default(cuid())
+  workspaceId    String
+  websiteId      Int
+  website        Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  query          String
+  resultCount    Int
+  clickedArticle String?
+  createdAt      DateTime @default(now())
+
+  @@index([workspaceId, websiteId, createdAt])
+  @@index([createdAt])
+}
+
+/// Per-member support settings. A null capacity means the default for the member's role.
+/// Who was already emailed about a conversation, so a retry never emails someone twice.
+model SupportAlertSent {
+  workspaceId String
+  ticketId    String
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId      String
+  /// "new" or "handover"
+  event       String
+  createdAt   DateTime      @default(now())
+
+  @@id([ticketId, userId, event])
+}
+
+model SupportAgentProfile {
+  id                String    @id @default(cuid())
+  workspaceId       String
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId            String
+  maxOpenChats      Int?
+  /// How this person hears about conversations, next to the list inside the app.
+  notifyInBrowser   Boolean   @default(false)
+  /// Browser notices show the start of the message.
+  notifyWithPreview Boolean   @default(false)
+  notifyByEmail     Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([workspaceId, userId])
+}
+
+/// A workspace's own choices for one support level: only the capabilities that differ from the built-in set.
+model SupportRoleSetting {
+  workspaceId     String
+  workspace       Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  level           SupportLevel
+  /// { capability: boolean }
+  overrides       Json         @default("{}")
+  updatedByUserId String?
+  updatedAt       DateTime     @updatedAt
+
+  @@id([workspaceId, level])
+}
+
+/// One heartbeat per member for the whole inbox, whatever website a conversation belongs to.
+model SupportPresence {
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  lastSeenAt  DateTime  @default(now())
+  /// ONLINE takes chats; BUSY and AWAY keep the heartbeat but count as offline for hand-offs.
+  status      String    @default("ONLINE")
+
+  @@id([workspaceId, userId])
+}
+
+/// A member responsible for a website: new conversations go to them first. It never limits who can see a conversation.
+model SupportWebsiteMember {
+  id          String     @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  website     Website    @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  userId      String
+  membership  Membership @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+
+  @@unique([websiteId, userId])
+  @@index([workspaceId, userId])
+}
+
+enum BotSourceKind {
+  ARTICLES
+  TEXT
+  URL
+}
+
+enum BotSourceStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+enum BotTurnOutcome {
+  ANSWERED
+  REFUSED
+  ROUTED
+}
+
+model SupportBot {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  websiteId       Int       @unique
+  website         Website   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  enabled         Boolean   @default(false)
+  /// "assist" hands over when unsure; "ai_first" keeps the chat until a person is wanted.
+  answerMode      String    @default("assist")
+  name            String    @default("Assistant")
+  greeting        String    @default("Hello. Ask about a home, an area or a viewing.")
+  tone            String    @default("friendly and concise")
+  /// Topics the bot should stay on; empty means anything the sources cover.
+  topics          String[]  @default([])
+  /// Topics that always go to a person.
+  sensitiveTopics String[]  @default(["complaint", "offer or price negotiation", "contract terms", "legal", "privacy"])
+  /// Lowest model confidence (0 to 1) the bot will show an answer at.
+  minConfidence   Float     @default(0.6)
+  /// Set when a test question was answered from a source; required to go live.
+  testPassedAt    DateTime?
+  /// Widget accent colour as #rrggbb; null uses the product default.
+  accentColor     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([workspaceId])
+}
+
+model BotSource {
+  id           String          @id @default(cuid())
+  workspaceId  String
+  websiteId    Int
+  website      Website         @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  kind         BotSourceKind
+  title        String
+  content      String?
+  url          String?
+  status       BotSourceStatus @default(PENDING)
+  error        String?
+  passageCount Int             @default(0)
+  lastReadAt   DateTime?
+  createdAt    DateTime        @default(now())
+  passages     BotPassage[]
+
+  /// Other websites of the workspace may answer from this source unless they turn it off.
+  shared Boolean        @default(false)
+  offFor BotSourceOff[]
+
+  @@index([workspaceId, websiteId])
+}
+
+model BotPassage {
+  id           String                   @id @default(cuid())
+  workspaceId  String
+  websiteId    Int
+  website      Website                  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  sourceId     String
+  source       BotSource                @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  /// Help article this passage came from, so unpublishing removes it.
+  articleId    String?
+  heading      String
+  body         String
+  link         String?
+  position     Int                      @default(0)
+  /// Generated column (heading weight B, body weight A); see the add_support_bot migration.
+  searchVector Unsupported("tsvector")?
+
+  @@index([workspaceId, websiteId, sourceId])
+  @@index([websiteId, articleId])
+  @@index([searchVector], type: Gin)
+}
+
+model BotTurn {
+  id          String         @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  website     Website        @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  ticketId    String?
+  question    String
+  answer      String?
+  passageIds  String[]       @default([])
+  confidence  Float?
+  outcome     BotTurnOutcome
+  reason      String?
+  /// The visitor's thumbs up (true) or down (false).
+  feedback    Boolean?
+  createdAt   DateTime       @default(now())
+
+  @@index([workspaceId, websiteId, createdAt(sort: Desc)])
+  @@index([createdAt])
+}
+
+model BotUnanswered {
+  id          String   @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  website     Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  /// Lower-cased, stop words dropped, so repeats group together.
+  normalized  String
+  sample      String
+  count       Int      @default(1)
+  lastAt      DateTime @default(now())
+
+  @@unique([websiteId, normalized])
+  @@index([workspaceId, websiteId, lastAt(sort: Desc)])
+}
+
+/// One conversation of the assistant that a manager is asked to look at.
+model BotReview {
+  id           String        @id @default(cuid())
+  workspaceId  String
+  websiteId    Int
+  website      Website       @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  ticketId     String
+  ticket       SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// Why it was chosen (lib/support-bot/review-signs.ts). Empty: picked at random.
+  signs        String[]      @default([])
+  /// private, value or booking.
+  serious      String?
+  /// right, unclear or wrong. Null while nobody judged it.
+  verdict      String?
+  /// The answer that was wrong.
+  turnId       String?
+  note         String?
+  reviewedById String?
+  reviewedBy   String?
+  reviewedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  checks       BotCheck[]
+
+  @@index([workspaceId, verdict, createdAt])
+  @@index([ticketId])
+}
+
+/// A question the assistant once answered wrongly. It is asked again after a correction, without a visitor.
+model BotCheck {
+  id          String     @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  website     Website    @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  reviewId    String?
+  review      BotReview? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+  ticketId    String?
+  question    String
+  /// What it said when it was wrong.
+  before      String?
+  /// What it said the last time it was asked again, and how that turn ended.
+  answer      String?
+  outcome     String?
+  reason      String?
+  askedAt     DateTime?
+  /// Set when a person says the new answer is right.
+  settledAt   DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([workspaceId, websiteId, settledAt])
+  @@index([reviewId])
+  @@index([ticketId])
+}
+
+/// Public chat widget settings for one website; `key` is what the embed snippet carries and can be rotated.
+model SupportWidget {
+  id                      String    @id @default(cuid())
+  workspaceId             String
+  websiteId               Int       @unique
+  website                 Website   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  key                     String    @unique
+  /// Hosts allowed to embed the widget; "*.example.com" matches subdomains. Empty denies all.
+  allowedDomains          String[]  @default([])
+  /// [{ key, label, required }] asked before an anonymous visitor can chat.
+  prechatFields           Json      @default("[]")
+  /// { greeting?, away?, handoff? } plain templates; never sent through the model.
+  autoMessages            Json      @default("{}")
+  /// [{ keyword, reply }] answered before the bot, without a model call.
+  quickReplies            Json      @default("[]")
+  autoCloseDays           Int?
+  botFirst                Boolean   @default(true)
+  /// html, wordpress or react: only picks which snippet the setup page shows.
+  platform                String    @default("html")
+  /// Falls back to the bot's accent when empty.
+  accentColor             String?
+  /// bubble, tab or hidden.
+  launcher                String    @default("bubble")
+  side                    String    @default("right")
+  /// Offered languages; the first is the default.
+  languages               String[]  @default(["en"])
+  /// form, bot or hide: what visitors get outside business hours.
+  offlineMode             String    @default("form")
+  /// Seconds on a page before the proactive greeting; null turns it off.
+  greetingSeconds         Int?
+  /// Paths the widget shows on, a trailing * matches any continuation. Empty means every page.
+  pathRules               String[]  @default([])
+  secureMode              Boolean   @default(false)
+  requireIdentity         Boolean   @default(false)
+  /// HMAC secret for secure mode; encrypted at rest and shown once.
+  identitySecretEncrypted String?
+  /// Title above the chat; empty shows the bot's name or the built-in line.
+  headerTitle             String?
+  /// Show up to three teammates, by photo or first initial, to visitors.
+  showTeam                Boolean   @default(false)
+  headerPattern           Boolean   @default(false)
+  /// After the first message, offer to leave a name, an email address and a phone number.
+  askDetails              Boolean   @default(true)
+  /// The workspace's own wording above that form; empty shows the built-in line in the visitor's language.
+  privacyText             String?
+  privacyUrl              String?
+  /// The last website that loaded the chat, and the last one that was refused. Renewed at most once a minute.
+  loadedAt                DateTime?
+  loadedOn                String?
+  refusedAt               DateTime?
+  refusedOn               String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+}
+
+/// A scripted chat for one website. Visitors only ever see a published version.
+model SupportFlow {
+  id                 String               @id @default(cuid())
+  workspaceId        String
+  websiteId          Int
+  website            Website              @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  name               String
+  enabled            Boolean              @default(true)
+  sortOrder          Int                  @default(0)
+  /// { trigger, steps }: what is being edited.
+  draft              Json
+  publishedVersionId String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  versions           SupportFlowVersion[]
+  runs               SupportFlowRun[]
+
+  @@index([workspaceId, websiteId])
+}
+
+/// A published copy of a flow. Never changed, so a running conversation keeps the steps it started with.
+model SupportFlowVersion {
+  id          String           @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  flowId      String
+  flow        SupportFlow      @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  number      Int
+  definition  Json
+  createdAt   DateTime         @default(now())
+  runs        SupportFlowRun[]
+
+  @@unique([flowId, number])
+  @@index([workspaceId, websiteId])
+}
+
+/// One conversation going through one flow.
+model SupportFlowRun {
+  id          String             @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  flowId      String
+  flow        SupportFlow        @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  versionId   String
+  version     SupportFlowVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  ticketId    String             @unique
+  ticket      SupportTicket      @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// RUNNING, FINISHED or HANDED. A run left untouched for a day while RUNNING counts as left.
+  status      String             @default("RUNNING")
+  /// Where the run is waiting and what the visitor has chosen and answered.
+  state       Json
+  startedAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  endedAt     DateTime?
+
+  @@index([workspaceId, flowId, startedAt])
+}
+
+/// Who is writing in a conversation right now. A row older than a few seconds means nobody is.
+model SupportTyping {
+  workspaceId String
+  ticketId    String
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// "visitor" or "agent".
+  side        String
+  at          DateTime      @default(now())
+
+  @@id([ticketId, side])
+}
+
+/// A visitor writing a first message, before any conversation exists. Holds no text; a row older than a few seconds means nobody is.
+model SupportEarlyTyping {
+  workspaceId String
+  websiteId   Int
+  website     Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  /// Hash of the visitor's chat identity, one row per visitor.
+  visitorHash String
+  at          DateTime @default(now())
+
+  @@id([websiteId, visitorHash])
+  @@index([workspaceId, at])
+}
+
+/// One rating per closed chat, left by the visitor.
+model SupportRating {
+  id          String        @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  ticketId    String        @unique
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// happy, neutral or unhappy.
+  value       String
+  comment     String?
+  createdAt   DateTime      @default(now())
+
+  @@index([workspaceId, websiteId, createdAt])
+}
+
+/// Who the host page said the visitor is. userKey is the owner stored in SupportTicket.visitorKey.
+model SupportIdentity {
+  id          String   @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  website     Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  userKey     String
+  userId      String
+  email       String?
+  name        String?
+  /// Up to 10 text, number or true/false values sent by the host.
+  attributes  Json     @default("{}")
+  /// True only when the signature matched in secure mode.
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([websiteId, userKey])
+}
+
+/// A guest of the chat window: what they typed into the form and what they agreed to. Not a lead of the CRM until saved as one.
+model SupportVisitor {
+  id          String          @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  website     Website         @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  name        String?
+  email       String?
+  phone       String?
+  /// The privacy wording shown above the form when they sent it.
+  consentText String?
+  consentAt   DateTime?
+  /// They asked to be called back.
+  wantsCall   Boolean         @default(false)
+  /// The lead made before they wrote anything. Their first conversation takes it over.
+  leadId      String?
+  fields      Json            @default("{}")
+  /// Path of the host page the visitor started on, when the widget sent it.
+  page        String?
+  tickets     SupportTicket[]
+  createdAt   DateTime        @default(now())
+
+  @@index([workspaceId, websiteId, createdAt(sort: Desc)])
+}
+
+/// A website that turned off a source another website shared.
+model BotSourceOff {
+  workspaceId String
+  sourceId    String
+  source      BotSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  websiteId   Int
+
+  @@id([sourceId, websiteId])
+}
+
+model BotAction {
+  id                  String         @id @default(cuid())
+  workspaceId         String
+  websiteId           Int
+  website             Website        @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  /// Lowercase name the model picks the action by; unique per website.
+  key                 String
+  name                String
+  /// When the bot should use it, in the team's words.
+  description         String
+  /// READ looks something up; WRITE changes something and waits for the visitor's yes.
+  kind                String         @default("READ")
+  /// Up to six of { name, type: string | number | boolean, description, required, options? }.
+  parameters          Json           @default("[]")
+  urlEncrypted        String         @db.Text
+  /// Host only, safe to show.
+  urlHint             String
+  secretEncrypted     String         @db.Text
+  enabled             Boolean        @default(true)
+  consecutiveFailures Int            @default(0)
+  pausedReason        String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  runs                BotActionRun[]
+
+  @@unique([websiteId, key])
+  @@index([workspaceId])
+}
+
+/// One use of a bot action, kept 30 days. `result` is what came back, cut short; it is never written to logs.
+model BotActionRun {
+  id          String     @id @default(cuid())
+  workspaceId String
+  websiteId   Int
+  actionId    String?
+  action      BotAction? @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  /// The custom action's key, or "account" for the built-in lookup.
+  actionKey   String
+  ticketId    String?
+  /// WAITING (for the visitor's yes) | DONE | FAILED | DECLINED | EXPIRED
+  status      String
+  arguments   Json       @default("{}")
+  result      String?    @db.Text
+  statusCode  Int?
+  error       String?
+  durationMs  Int?
+  isTest      Boolean    @default(false)
+  expiresAt   DateTime?
+  createdAt   DateTime   @default(now())
+  finishedAt  DateTime?
+
+  @@index([actionId, createdAt(sort: Desc)])
+  @@index([workspaceId, ticketId, createdAt])
+  @@index([createdAt])
+}
+
+/// One automation rule: what starts it, what has to be true, and up to ten steps.
+model Rule {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  enabled     Boolean   @default(false)
+  /// Only what happens after this moment starts the rule.
+  enabledAt   DateTime?
+  /// Goes up with every change, so a run says which version it followed.
+  version     Int       @default(1)
+  /// Which starter rule this came from.
+  starter     String?
+  recordType  String
+  trigger     Json
+  conditions  Json      @default("[]")
+  steps       Json      @default("[]")
+  /// Why the limits switched it off.
+  stoppedAt   DateTime?
+  stopText    String?
+  /// Told when the rule is stopped.
+  ownerId     String?
+  updatedBy   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  runs      RuleRun[]
+
+  @@unique([workspaceId, starter])
+  @@index([workspaceId, enabled, recordType])
+}
+
+/// One run of a rule for one record. The row is the state: a waiting run is a row with a due time.
+model RuleRun {
+  id          String    @id @default(cuid())
+  workspaceId String
+  ruleId      String
+  /// The occasion, so one occasion starts a rule once.
+  occasion    String
+  version     Int
+  /// The rule as it was when the run started.
+  definition  Json
+  recordType  String
+  recordId    String
+  recordLabel String
+  /// What happened, in the words of the trigger.
+  cause       Json
+  /// The rules whose changes led here, oldest first, this one last.
+  chain       String[]
+  /// WAITING, DONE, FAILED or STOPPED
+  status      String    @default("WAITING")
+  step        Int       @default(0)
+  dueAt       DateTime  @default(now())
+  claimedAt   DateTime?
+  tries       Int       @default(0)
+  results     Json      @default("[]")
+  createdAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  rule      Rule      @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, occasion])
+  @@index([status, dueAt])
+  @@index([workspaceId, createdAt])
+  @@index([ruleId, createdAt])
+  @@index([workspaceId, recordType, recordId])
+}
+
+/// Something happened that a rule may wait for. Written with the change itself and deleted once it was looked at.
+model RuleSignal {
+  id          String   @id @default(cuid())
+  workspaceId String
+  recordType  String
+  recordId    String
+  recordLabel String
+  /// created, changed, message or call
+  kind        String
+  changes     Json     @default("{}")
+  /// The run that made the change.
+  runId       String?
+  /// Set for things that may be reported twice, for example messages of one conversation.
+  onceKey     String?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+// ------------------------------------------------------------------------------------------------ Enquiries from outside
+
+/// Where a workspace's enquiries from portals come in.
+model IntakeBox {
+  id            String    @id @default(cuid())
+  workspaceId   String    @unique
+  /// Part of the address an email service passes whole messages on to.
+  hookToken     String    @unique
+  /// The mailbox portals write to. Read over IMAP.
+  host          String?
+  port          Int?
+  /// tls from the start, or starttls after connecting
+  security      String?
+  userName      String?
+  password      String?
+  folder        String    @default("INBOX")
+  uidValidity   String?
+  lastUid       Int       @default(0)
+  checkedAt     DateTime?
+  error         String?
+  failingSince  DateTime?
+  /// The first answer to a new enquiry.
+  answerOn      Boolean   @default(false)
+  answerSubject String?
+  answerText    String?
+  updatedAt     DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+/// A portal that hands enquiries to software itself.
+model PortalConnection {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  name          String
+  hookToken     String    @unique
+  /// Asked every few minutes when it is set; without it the portal sends to our address.
+  pullUrl       String?
+  pullSecret    String?
+  /// Where the last answer ended, as the portal says it.
+  position      String?
+  active        Boolean   @default(true)
+  checkedAt     DateTime?
+  lastEnquiryAt DateTime?
+  error         String?
+  failingSince  DateTime?
+  createdAt     DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+enum EnquiryStatus {
+  NEW
+  LEAD
+  DOUBLE
+  REVIEW
+  DISMISSED
+}
+
+/// Every enquiry as it arrived, written before anything reads it.
+model Enquiry {
+  id            String        @id @default(cuid())
+  workspaceId   String
+  /// email or portal
+  via           String
+  connectionId  String?
+  /// The message id or the portal's own number: the same enquiry is stored once.
+  key           String
+  sender        String?
+  subject       String?
+  /// { text, html?, xml?, json? } as received
+  original      Json
+  status        EnquiryStatus @default(NEW)
+  /// Which reader understood it.
+  reader        String?
+  /// Why nobody could.
+  reason        String?
+  values        Json          @default("{}")
+  leadId        String?
+  handledByName String?
+  handledAt     DateTime?
+  receivedAt    DateTime
+  createdAt     DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, key])
+  @@index([workspaceId, status, receivedAt])
+  @@index([workspaceId, leadId])
+}
+
+/// The link in a first answer: one person, one home, one booking.
+model BookingLink {
+  id          String   @id @default(cuid())
+  workspaceId String
+  leadId      String
+  propertyId  String
+  tokenHash   String   @unique
+  eventId     String?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, leadId])
+}
+
+// ------------------------------------------------------------------------------------------------ Listings from outside
+
+enum SourceStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+/// A place listings come from: a RESO server, a file at an address or on a file server, or a file someone uploads.
+model ListingSource {
+  id           String       @id @default(cuid())
+  workspaceId  String
+  name         String
+  /// reso, url, sftp or upload
+  kind         String
+  /// reso, blm, openimmo, reaxml, kyero or custom
+  format       String
+  address      String?
+  userName     String?
+  /// Password, access token or private key, encrypted.
+  secret       String?
+  /// Fingerprint of the file server, kept from the first connection.
+  hostKey      String?
+  /// { list, id, fields: { price: "path" }, values: { type: { raw: ours } }, currency }
+  mapping      Json         @default("{}")
+  /// { attribution, showOffice, mostPhotos, refreshHours }
+  rules        Json         @default("{}")
+  everyHours   Int          @default(24)
+  assignedToId String?
+  teamIds      String[]     @default([])
+  /// New homes go straight onto the public pages.
+  publish      Boolean      @default(false)
+  status       SourceStatus @default(DRAFT)
+  nextRunAt    DateTime?
+  lastRunAt    DateTime?
+  lastGoodAt   DateTime?
+  error        String?
+  failingSince DateTime?
+  createdById  String?
+  createdAt    DateTime     @default(now())
+  endedAt      DateTime?
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items     ListingItem[]
+  runs      ListingRun[]
+
+  @@index([workspaceId])
+  @@index([status, nextRunAt])
+}
+
+enum ItemStatus {
+  APPLIED
+  HELD
+  GONE
+}
+
+/// One listing of a source as it last came, and what was made of it.
+/// Homes a portal, partner or website collects from here at a protected address.
+model OutgoingFeed {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  /// The address holds this. The hash finds the feed, the encrypted one shows the address to admins again.
+  tokenHash   String    @unique
+  token       String
+  /// { format, root, item, fields: [{ name, from, always }], values }
+  layout      Json
+  /// { statuses, purposes, teamIds, sourced }
+  chosen      Json
+  paused      Boolean   @default(false)
+  collectedAt DateTime?
+  collected   Int?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model ListingItem {
+  id          String     @id @default(cuid())
+  workspaceId String
+  sourceId    String
+  externalId  String
+  propertyId  String?    @unique
+  /// Kept for a limited time, so a wrong matching can be put right without a new fetch.
+  raw         Json?
+  hash        String
+  status      ItemStatus
+  /// [{ field, code, value }]
+  problems    Json       @default("[]")
+  /// The values of the source, in our fields.
+  values      Json       @default("{}")
+  /// Fields an agent changed here. The source no longer writes them.
+  overrides   String[]   @default([])
+  /// { office, updatedAt }
+  extra       Json       @default("{}")
+  photosHash  String?
+  seenRunId   String?
+  seenAt      DateTime
+  createdAt   DateTime   @default(now())
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  source    ListingSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  property  Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  @@unique([sourceId, externalId])
+  @@index([workspaceId, externalId])
+  @@index([workspaceId, sourceId, status])
+}
+
+/// One run of a source with its result.
+model ListingRun {
+  id          String    @id @default(cuid())
+  workspaceId String
+  sourceId    String
+  byName      String
+  /// RUNNING, DONE or FAILED
+  status      String    @default("RUNNING")
+  /// { found, added, changed, same, held, withdrawn }
+  counts      Json      @default("{}")
+  error       String?
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  source    ListingSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, sourceId, startedAt])
+}
+
+// ------------------------------------------------------------------------------------------------ Mailboxes and calendars of people
+
+/// Access to an account at Google, Microsoft or a mail server. Withdrawn as one.
+model OutsideAccount {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  /// Who connected it. A shared mailbox belongs to the workspace, but keeps the name.
+  userId       String
+  /// google, microsoft or imap
+  provider     String
+  address      String
+  /// Tokens or the password with the server settings, encrypted as one.
+  access       String
+  mail         Boolean   @default(false)
+  calendar     Boolean   @default(false)
+  /// Set when the account must be connected again.
+  brokenAt     DateTime?
+  brokenReason String?
+  createdAt    DateTime  @default(now())
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  mailbox   Mailbox?
+  calendars OutsideCalendar[]
+
+  @@unique([workspaceId, userId, provider, address])
+}
+
+model Mailbox {
+  id               String    @id @default(cuid())
+  workspaceId      String
+  accountId        String    @unique
+  /// Null for a shared one.
+  ownerId          String?
+  address          String
+  name             String
+  /// Who may read and answer in a shared mailbox.
+  memberIds        String[]  @default([])
+  /// everyone who sees the record, team, or owner
+  visibility       String    @default("record")
+  /// Folders that are read. Empty: the inbox and what was sent.
+  folders          String[]  @default([])
+  startOn          DateTime
+  /// New senders without a record become leads. For shared mailboxes.
+  makeLeads        Boolean   @default(false)
+  /// Position per folder, as the provider says it.
+  positions        Json      @default("{}")
+  privateAddresses String[]  @default([])
+  signature        String    @default("")
+  checkedAt        DateTime?
+  firstSyncAt      DateTime?
+  error            String?
+  failingSince     DateTime?
+  createdAt        DateTime  @default(now())
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account   OutsideAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  messages  MailMessage[]
+
+  @@index([workspaceId, ownerId])
+}
+
+/// A message of a connected mailbox. Without a person it is known to, only the headers are here.
+model MailMessage {
+  id          String   @id @default(cuid())
+  workspaceId String
+  mailboxId   String
+  /// The message at the provider: folder and number, or its id.
+  outsideId   String
+  messageId   String?
+  threadKey   String
+  incoming    Boolean
+  fromName    String?
+  fromAddress String
+  /// Where answers go when that is not the sender.
+  replyTo     String?
+  toAddresses String[] @default([])
+  ccAddresses String[] @default([])
+  subject     String   @default("")
+  snippet     String   @default("")
+  /// Null while no person is linked.
+  text        String?
+  html        String?
+  /// [{ name, type, size, part }]
+  files       Json     @default("[]")
+  sentAt      DateTime
+  seen        Boolean  @default(true)
+  /// Only the owner of the mailbox sees it, whatever it is linked to.
+  isPrivate   Boolean  @default(false)
+  /// From somebody new in a shared mailbox, and not yet turned into a lead.
+  wantsLead   Boolean  @default(false)
+  /// The people it is about, as "lead:id" and "contact:id".
+  people      String[] @default([])
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  mailbox   Mailbox   @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+
+  @@unique([mailboxId, outsideId])
+  @@index([mailboxId, threadKey, sentAt])
+  @@index([workspaceId, messageId])
+  @@index([mailboxId, sentAt])
+  @@index([people], type: Gin)
+}
+
+/// Who works on a conversation of a shared mailbox.
+model MailThread {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  mailboxId    String
+  threadKey    String
+  assignedToId String?
+  doneAt       DateTime?
+  typingById   String?
+  typingAt     DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([mailboxId, threadKey])
+}
+
+/// A message that is being written, waits for its time, or was refused.
+model MailDraft {
+  id          String    @id @default(cuid())
+  workspaceId String
+  mailboxId   String
+  userId      String
+  /// The message it answers or passes on.
+  answersId   String?
+  /// Passes the message on instead of answering it.
+  forward     Boolean   @default(false)
+  toAddresses String[]  @default([])
+  ccAddresses String[]  @default([])
+  subject     String    @default("")
+  body        String    @default("")
+  propertyIds String[]  @default([])
+  recordType  String?
+  recordId    String?
+  outboxId    String?   @unique
+  sendAt      DateTime?
+  error       String?
+  sentAt      DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, userId])
+  @@index([mailboxId])
+}
+
+/// One calendar of a connected account.
+model OutsideCalendar {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  accountId    String
+  userId       String
+  outsideId    String
+  name         String
+  /// Its events make a person busy.
+  blocks       Boolean   @default(false)
+  /// Our events are written here. One per person.
+  target       Boolean   @default(false)
+  writable     Boolean   @default(false)
+  position     String?
+  checkedAt    DateTime?
+  error        String?
+  failingSince DateTime?
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account   OutsideAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  busy      BusyTime[]
+
+  @@unique([accountId, outsideId])
+  @@index([workspaceId, userId])
+}
+
+/// A time somebody is taken by an event of another calendar. Without a title.
+model BusyTime {
+  id          String   @id @default(cuid())
+  workspaceId String
+  calendarId  String
+  userId      String
+  outsideId   String
+  startsAt    DateTime
+  endsAt      DateTime
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  calendar  OutsideCalendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+
+  @@unique([calendarId, outsideId])
+  @@index([workspaceId, userId, startsAt])
+}
+
+/// Our event in somebody's calendar, with the version we wrote or read last.
+model EventCopy {
+  id          String    @id @default(cuid())
+  workspaceId String
+  eventId     String
+  userId      String
+  calendarId  String
+  outsideId   String?
+  version     String?
+  /// What was written, so an unchanged event is not written again.
+  written     String?
+  /// When the event was moved outside and the people in it do not know yet.
+  movedAt     DateTime?
+  error       String?
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([calendarId, outsideId])
+}
+
+/// The EspoCRM installation records are brought over from. It is only read, never changed.
+model EspoConnection {
+  workspaceId String   @id
+  address     String
+  /// API key of its API user, encrypted.
+  key         String
+  /// What the last check of rights found. Shape in lib/moves/espocrm/types.ts.
+  found       Json?
+  /// What the admin chose. Shape in lib/moves/espocrm/types.ts.
+  mapping     Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model EspoRun {
+  id          String    @id @default(cuid())
+  workspaceId String
+  /// trial, import, or retry for what the run before could not take over
+  kind        String
+  /// running, stopped or done
+  state       String    @default("running")
+  problem     String?
+  /// Where it goes on: place in the list of types, and records read of that type. Saved with the records.
+  step        Int       @default(0)
+  offset      Int       @default(0)
+  /// For a retry: [{ type, id }]
+  only        Json?
+  /// Counts per type. Shape in lib/moves/espocrm/types.ts.
+  counts      Json      @default("{}")
+  startedById String
+  startedBy   String
+  startedAt   DateTime  @default(now())
+  /// Moves while a worker works on it.
+  beatAt      DateTime  @default(now())
+  doneAt      DateTime?
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  problems  EspoProblem[]
+
+  @@index([workspaceId, startedAt])
+  @@index([state, beatAt])
+}
+
+/// Which record here an old record became. Stays, so that a later run adds nothing twice.
+model EspoRecord {
+  workspaceId String
+  oldType     String
+  oldId       String
+  recordType  String
+  recordId    String
+  /// Short digests of what was brought over, by field. Only what changed there is written again.
+  digests     Json     @default("{}")
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, oldType, oldId])
+  @@index([workspaceId, recordType, recordId])
+}
+
+model EspoProblem {
+  id          String @id @default(cuid())
+  workspaceId String
+  runId       String
+  oldType     String
+  oldId       String
+  name        String
+  reason      String
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  run       EspoRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, oldType, oldId])
+  @@index([workspaceId])
+}

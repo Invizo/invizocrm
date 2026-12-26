@@ -1,0 +1,422 @@
+/* Photo grid of the property list */
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-card);
+  background: var(--color-shell-surface);
+}
+.home-card:hover {
+  border-color: var(--color-shell-border-strong);
+}
+.home-card img,
+.home-card-none {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--color-shell-subtle);
+}
+.home-card-none {
+  display: grid;
+  place-items: center;
+  color: var(--color-shell-muted);
+}
+.home-card-text {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px 14px;
+  overflow-wrap: anywhere;
+}
+.home-card-text a {
+  color: var(--color-shell-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.home-card-text a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The whole card opens the property */
+.home-card-text a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+/* So the focus ring goes around the card as well */
+.home-card:has(a:focus-visible) {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+.home-card-text a:focus-visible {
+  outline-color: transparent;
+}
+.home-card-price {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Photos of one property: the cover is large, as visitors see it */
+.photos {
+  padding: 14px 18px 18px;
+}
+.photos > p {
+  margin: 0;
+}
+.photos[data-over] {
+  background: var(--color-brand-50);
+  outline: 2px dashed var(--color-brand-600);
+  outline-offset: -6px;
+}
+.photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.photos > .photos-hint {
+  margin-top: 12px;
+}
+.photo {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.photo[data-cover] {
+  grid-column: 1 / -1;
+}
+.photo[draggable="true"] {
+  cursor: grab;
+}
+.photo[data-dragged] {
+  opacity: 0.5;
+}
+.photo a {
+  display: block;
+  border-radius: var(--radius-control);
+}
+.photo img,
+.photo-note {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+  background: var(--color-shell-subtle);
+}
+.photo[data-cover] img {
+  aspect-ratio: 16 / 9;
+}
+.photo-note {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 10px;
+  text-align: center;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.photo-note[role="alert"] {
+  background: var(--color-danger-50);
+  color: var(--color-danger-700);
+}
+.photo-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+.photo-foot:has(> .shell-btn) {
+  justify-content: flex-start;
+  padding-top: 8px;
+}
+.photo-name {
+  display: grid;
+  gap: 2px;
+  padding-top: 5px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.photos-all {
+  margin-top: 12px;
+}
+
+/* Status, and how it changed */
+.status-now {
+  display: grid;
+  gap: 12px;
+}
+.status-now p,
+.status-now ul {
+  margin: 0;
+}
+.status-now ul {
+  padding-left: 18px;
+  list-style: disc;
+}
+.status-history {
+  margin: 0;
+  padding-bottom: 6px;
+  border-top: 1px solid var(--color-shell-border);
+}
+.ui-rows > .status-change {
+  justify-content: space-between;
+}
+
+/* Matches */
+.ui-rows > .match {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.match-main {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.match-who {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.match-who > :first-child {
+  font-weight: 600;
+}
+.match-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+}
+.match-why {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.match-declined {
+  border-top: 1px solid var(--color-shell-border);
+}
+.match-declined > summary {
+  padding: 12px 18px;
+  cursor: pointer;
+  color: var(--color-shell-text-2);
+}
+.match-declined > .ui-rows {
+  border-top: 1px solid var(--color-shell-border);
+}
+.mail-preview {
+  width: 100%;
+  height: min(52vh, 520px);
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+}
+.crm-locate {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+/* Maps */
+.map {
+  position: relative;
+  height: 100%;
+}
+.map-box {
+  height: 100%;
+  min-height: inherit;
+  overflow: hidden;
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-card);
+  background: var(--color-shell-subtle);
+  font: inherit;
+}
+.map-failed {
+  position: absolute;
+  inset: auto 16px 16px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--color-danger-50);
+  color: var(--color-danger-700);
+}
+.map-pin {
+  min-width: 32px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--color-shell-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-shell-surface);
+  color: var(--color-shell-text);
+  font: 600 13px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.map-pin:hover {
+  background: var(--color-shell-subtle);
+}
+.map-pin[data-on] {
+  z-index: 1;
+  border-color: var(--color-brand-600);
+  background: var(--color-brand-600);
+  color: var(--color-on-brand, #ffffff);
+}
+.map-page {
+  display: grid;
+  gap: 16px;
+}
+.map-main {
+  position: relative;
+  height: min(60vh, 460px);
+}
+.map-actions {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.map-side {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+.map-side > p {
+  margin: 0;
+}
+.map-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map-list > li {
+  position: relative;
+  padding: 10px 12px;
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-card);
+  background: var(--color-shell-surface);
+}
+.map-list > li[data-on] {
+  border-color: var(--color-brand-600);
+  box-shadow: 0 0 0 1px var(--color-brand-600);
+}
+@media (max-width: 1023px) {
+  .map-main {
+    order: -1;
+  }
+}
+@media (min-width: 1024px) {
+  .map-page {
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  }
+  .map-main {
+    position: sticky;
+    top: 16px;
+    height: calc(100dvh - 230px);
+    min-height: 420px;
+  }
+  .map-side {
+    max-height: max(420px, calc(100dvh - 230px));
+    overflow-y: auto;
+    padding: 1px;
+  }
+}
+@media (max-width: 767px) {
+  .map-pin {
+    height: 44px;
+    min-width: 44px;
+  }
+  .match-who .link,
+  .match-declined > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Templates and the window to write an email. */
+.mail-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 1200px) {
+  .mail-editor {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.mail-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mail-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-control);
+}
+.mail-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mail-insert.ui-input {
+  width: 160px;
+  min-width: 0;
+}
+.mail-subject {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.mail-frame {
+  overflow-x: auto;
+}
+.mail-preview[data-view="phone"] {
+  display: block;
+  width: 375px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.mail-plain {
+  max-height: min(52vh, 520px);
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-control);
+  font-family: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

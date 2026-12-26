@@ -1,0 +1,31 @@
+#!/bin/sh
+# Loads a backup into an empty installation. Nothing is sent until an admin turns sending on.
+set -eu
+cd "$(dirname "$0")/.."
+dir=${1:-}
+[ -f "$dir/database.dump" ] && [ -f "$dir/files.tar" ] && [ -f "$dir/about.json" ] ||
+  { echo "Use: ./bin/restore <folder made by bin/backup> [--without-keys]" >&2; exit 1; }
+[ -f .env ] || { echo "There is no .env. Put the old one here, or run ./bin/setup." >&2; exit 1; }
+part() {
+  if [ -x node_modules/.bin/tsx ]; then node_modules/.bin/tsx --env-file-if-exists=.env scripts/backup.ts "$1"
+  else docker compose run --rm --no-deps -T app node_modules/.bin/tsx scripts/backup.ts "$1"; fi
+}
+sql() { docker compose exec -T db psql -U invizo -v ON_ERROR_STOP=1 -qtA "$@" < /dev/null; }
+
+[ "${2:-}" = "--without-keys" ] || part check-key < "$dir/about.json"
+docker compose up -d --wait db redis storage
+if [ -n "$(sql -d invizocrm -c "SELECT to_regclass('public.\"Workspace\"')")" ] &&
+  [ "$(sql -d invizocrm -c 'SELECT count(*) FROM "Workspace"')" != 0 ]; then
+  echo "This installation already holds a workspace. A backup is loaded into an empty one only." >&2
+  exit 1
+fi
+docker compose stop app worker
+sql -d postgres -c "DROP DATABASE invizocrm WITH (FORCE)" -c "CREATE DATABASE invizocrm"
+docker compose exec -T db pg_restore -U invizo -d invizocrm --exit-on-error --single-transaction < "$dir/database.dump"
+if [ -x node_modules/.bin/prisma ]; then node_modules/.bin/prisma migrate deploy
+else docker compose run --rm -T migrate < /dev/null; fi
+part pause < /dev/null
+part load-files < "$dir/files.tar"
+echo
+echo "Restored. Start it with: docker compose up -d --wait"
+echo "Sending is paused. When the old installation is off, an admin turns it on under Settings, Health."

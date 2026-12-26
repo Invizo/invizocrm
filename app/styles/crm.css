@@ -1,0 +1,1486 @@
+/* Lists of short rows inside a panel */
+.ui-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-rows > li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 11px 18px;
+}
+.ui-rows > li + li {
+  border-top: 1px solid var(--color-shell-border);
+}
+
+/* On a phone each row of a table becomes a small card, so nothing scrolls sideways. */
+@media (max-width: 767px) {
+  .shell-table-wrap:has(> .crm-table) {
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+  .crm-table,
+  .crm-table tbody {
+    display: block;
+  }
+  .crm-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .crm-table tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--color-shell-border);
+    border-radius: var(--radius-card);
+    background: var(--color-shell-surface);
+  }
+  .crm-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .crm-table td[data-main] {
+    padding-right: 48px;
+  }
+  .crm-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--color-shell-muted);
+  }
+  .crm-table thead button {
+    display: none;
+  }
+  .crm-table td[data-main] .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .crm-table td[data-check] {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+  .crm-table td[data-check] .ui-check {
+    justify-content: center;
+  }
+  .crm-table td[data-actions]:has(> .shell-icon-btn) {
+    position: absolute;
+    top: 6px;
+    right: 4px;
+  }
+  .crm-table td:empty {
+    display: none;
+  }
+}
+
+/* An admin logged in as someone else: a plain strip in the warning color on every page */
+.shell-acting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 24px;
+  background: var(--color-warning-50);
+  color: var(--color-warning-700);
+  font-weight: 500;
+}
+
+/* Levels of a role: one row per kind of record, a small select per action */
+.role-levels select {
+  width: 100%;
+  min-width: 104px;
+  padding-left: 8px;
+}
+.role-levels td,
+.role-levels th {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.role-levels th[scope="row"] {
+  text-align: left;
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .shell-acting {
+    padding: 8px 16px;
+  }
+  .crm-table.role-levels tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .role-levels th[scope="row"] {
+    grid-column: 1 / -1;
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .role-levels td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+  }
+}
+
+/* Company accounts and other workspaces under an entry form */
+.entry-company {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-shell-border);
+}
+.entry-part {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pick-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pick-list > div {
+  display: grid;
+  gap: 8px;
+  max-height: 264px;
+  overflow-y: auto;
+}
+/* One person who values homes: where and what */
+.valuer {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-shell-border);
+}
+.valuer h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-shell-text);
+}
+.valuer .pick-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  max-height: none;
+}
+/* Long values may break anywhere, so without a width the column shrinks to a few letters */
+@media (min-width: 768px) {
+  .crm-table td[data-wrap] {
+    min-width: 220px;
+  }
+  /* Rows of many lines: who and when stand beside the first line, not in the middle */
+  .crm-table[data-tall] td {
+    vertical-align: top;
+  }
+}
+.person-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Which role gives a right, under the right itself */
+.access-from {
+  display: block;
+  font-size: 12px;
+  color: var(--color-shell-muted);
+}
+.access-report {
+  display: grid;
+  gap: 16px;
+}
+.access-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 12px 20px;
+  margin: 0;
+}
+.access-more dt {
+  font-weight: 600;
+}
+.access-more dd {
+  margin: 0;
+}
+
+.team-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.copy-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.copy-line code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .team-map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A property, the same everywhere */
+.address-plate {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.address-plate-photo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-control);
+  background: var(--color-shell-subtle);
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--color-shell-muted);
+}
+.address-plate-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.address-plate-street {
+  font-weight: 600;
+  color: var(--color-shell-text);
+}
+a.address-plate-street {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The whole plate opens the property, so the target is as tall as the plate */
+a.address-plate-street::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.address-plate-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.waiting {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* A group of checkboxes inside a form */
+.crm-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.crm-checks legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.crm-checks .ui-error {
+  width: 100%;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .crm-checks .ui-check,
+  .crm-table .ui-check {
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
+/* A record's facts: label beside value, stacked on a phone */
+.crm-facts {
+  display: grid;
+  grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+  padding: 16px 18px;
+}
+.crm-facts dt {
+  color: var(--color-shell-muted);
+}
+.crm-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+@media (max-width: 767px) {
+  .crm-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .crm-facts dd {
+    margin-bottom: 10px;
+  }
+}
+/* The agreement page for an AI app: who asks, as whom, and where the person goes afterwards */
+.crm-facts.agree-facts {
+  padding: 14px 0;
+  border-block: 1px solid var(--color-shell-border);
+}
+.agree-facts .ui-hint {
+  display: block;
+}
+.agree-can {
+  margin: 6px 0 0;
+}
+.crm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.crm-filters > .ui-input {
+  width: min(100%, 280px);
+}
+.crm-record-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.crm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* A part of a panel that opens on demand */
+.crm-fold {
+  border-top: 1px solid var(--color-shell-border);
+}
+.crm-fold > summary {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 12px 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.crm-chosen,
+.crm-choices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crm-chosen li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.crm-choices {
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-control);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .crm-choices .shell-menu-item {
+    min-height: 44px;
+  }
+}
+
+.crm-pad {
+  margin: 0;
+  padding: 14px 18px;
+}
+.crm-note {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.crm-notice {
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--color-warning-50);
+  color: var(--color-warning-700);
+}
+.crm-notice ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.crm-count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--color-danger-700);
+  color: var(--color-shell-surface);
+  font: 600 11px/18px var(--font-sans);
+  text-align: center;
+}
+.crm-notifications {
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .crm-inline-action,
+  .crm-record-grid .ui-rows .link,
+  .crm-notifications .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+.crm-heading {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.crm-plain {
+  min-inline-size: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.crm-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+/* Short answers stand two to a row where there is room */
+.crm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.crm-form-grid > :not([data-half]) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 479px) {
+  .crm-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.timeline-actions,
+.timeline-kinds {
+  margin: 0 18px 14px;
+}
+.timeline-kinds {
+  flex-wrap: wrap;
+}
+.task-row {
+  align-items: flex-start;
+}
+.task-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.task-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.task-late {
+  color: var(--color-danger-700);
+  font-weight: 500;
+}
+.ui-toast-action {
+  margin-left: 12px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--color-brand-700);
+  font: 600 14px/1.4 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hours-row {
+  align-items: flex-start;
+}
+.hours-row > strong {
+  flex: 0 0 110px;
+  line-height: 36px;
+}
+.hours-ranges {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  line-height: 36px;
+}
+.hours-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hours-range .ui-input {
+  width: 128px;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .task-check {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ui-toast-action {
+    min-height: 44px;
+  }
+}
+@media (max-width: 767px) {
+  .hours-row {
+    flex-wrap: wrap;
+  }
+  .hours-row > strong {
+    flex: 1;
+  }
+  /* A tap opens the phone's own time picker, so the small clock only takes room. */
+  .hours-range .ui-input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  .hours-range ::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+  .hours-ranges {
+    order: 3;
+    flex: 0 0 100%;
+  }
+}
+
+/* A pipeline in the settings: its name, and its stages in one line under it */
+.pipeline-row,
+.reason-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ui-rows > .pipeline-row {
+  flex-wrap: nowrap;
+}
+.pipeline-row p {
+  margin: 2px 0 0;
+  color: var(--color-shell-muted);
+}
+.reason-list {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Rows that are edited in place: one heading per column, stacked with their labels on a phone */
+.edit-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.edit-table th {
+  padding: 0 10px 6px 0;
+  font: 500 13px/1.3 var(--font-sans);
+  text-align: left;
+  vertical-align: bottom;
+}
+.edit-table td {
+  padding: 0 10px 10px 0;
+  vertical-align: top;
+}
+.edit-table :is(th, td):last-child {
+  width: 46px;
+  padding-right: 0;
+}
+.edit-table[data-kind="stages"] th:is(:nth-child(2), :nth-child(3), :nth-child(4)) {
+  width: 18%;
+}
+.edit-table[data-kind="steps"] th:nth-child(2) {
+  width: 22%;
+}
+.edit-table[data-kind="steps"] th:nth-child(3) {
+  width: 28%;
+}
+.edit-table .ui-error {
+  margin: 4px 0 0;
+}
+.edit-fixed {
+  display: block;
+  padding: 8px 11px;
+  color: var(--color-shell-muted);
+}
+@media (max-width: 767px) {
+  .edit-table,
+  .edit-table tbody {
+    display: block;
+  }
+  .edit-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .edit-table tr {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    padding: 14px 0;
+    border-top: 1px solid var(--color-shell-border);
+  }
+  .edit-table td {
+    display: block;
+    padding: 0;
+  }
+  .edit-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .edit-table td:first-child {
+    padding-right: 52px;
+  }
+  .edit-table td[data-actions] {
+    position: absolute;
+    top: 30px;
+    right: 0;
+  }
+  .edit-fixed {
+    padding: 0;
+  }
+}
+
+/* Deal board: one column per stage, side by side. The board scrolls sideways, the page does not. */
+.board {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x proximity;
+}
+.board-column {
+  flex: 1 0 min(84vw, 264px);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 10px;
+  border-radius: var(--radius-panel);
+  background: var(--color-shell-subtle);
+  scroll-snap-align: start;
+}
+.board-column[data-over] {
+  background: var(--color-brand-50);
+  outline: 2px dashed var(--color-brand-600);
+  outline-offset: -2px;
+}
+.board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 0 4px;
+}
+.board-head h2 {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.board-column ul {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.board-column > .shell-btn {
+  width: 100%;
+  margin-top: 8px;
+}
+.deal-card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 12px 40px 12px 12px;
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-card);
+  background: var(--color-shell-surface);
+}
+.deal-card[draggable="true"] {
+  cursor: grab;
+}
+.deal-card[data-dragging] {
+  opacity: 0.45;
+}
+.deal-card > .shell-icon-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.deal-card-facts,
+.stage-cell {
+  display: grid;
+  gap: 3px;
+}
+.stage-time {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--color-shell-muted);
+}
+.crm-filters > .deal-pipeline {
+  width: auto;
+  max-width: 100%;
+}
+
+/* What the listed deals are worth, by stage */
+.forecast {
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-card);
+  background: var(--color-shell-surface);
+}
+.forecast > summary {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+.forecast > summary > strong {
+  margin: 0 6px;
+}
+.forecast-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.forecast-table :is(th, td) {
+  padding: 7px 16px;
+  border-top: 1px solid var(--color-shell-border);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+}
+.forecast-table thead th {
+  color: var(--color-shell-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.forecast-table th:first-child {
+  text-align: left;
+}
+@media (max-width: 767px) {
+  .forecast-table :is(th, td) {
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+}
+
+/* One deal */
+.deal-now {
+  display: grid;
+  gap: 14px;
+}
+.deal-now > p {
+  margin: 0;
+}
+.deal-people {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.deal-people li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 150px) auto;
+  align-items: center;
+  gap: 8px;
+}
+.deal-people li > span,
+.deal-person .link {
+  overflow-wrap: anywhere;
+}
+.ui-rows > .deal-person {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+@media (max-width: 479px) {
+  .ui-rows > .deal-person {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .deal-person > :nth-child(3) {
+    grid-column: 2;
+  }
+}
+
+/* A negotiation: the first offer, and each answer set in under it */
+.offer-chain {
+  margin: 0;
+  padding: 0 18px;
+  list-style: none;
+}
+.offer-chain + .offer-chain {
+  border-top: 1px solid var(--color-shell-border);
+}
+.offer-line {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0;
+}
+.offer-line[data-answer] {
+  margin-left: 20px;
+  border-top: 1px solid var(--color-shell-border);
+}
+.offer-line > p {
+  margin: 0;
+}
+.offer-line > .ui-actions {
+  margin-top: 6px;
+}
+.offer-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.offer-head > strong {
+  font-size: 16px;
+}
+.offer-head > .shell-icon-btn {
+  margin-left: auto;
+}
+.offer-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.other-offer {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+/* One line of a commission split */
+.share-line {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  align-items: start;
+  position: relative;
+  padding: 12px 44px 12px 0;
+  border-top: 1px solid var(--color-shell-border);
+}
+/* Who and how much on one row, what was paid below it. The percentages stand under each other, because they are added up. */
+@media (min-width: 640px) {
+  .share-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 140px;
+  }
+  .share-line > :nth-last-child(4) {
+    grid-column: 3;
+  }
+  .share-line > :nth-last-child(3) {
+    grid-column: 1;
+  }
+}
+.share-line > .shell-icon-btn {
+  position: absolute;
+  top: 34px;
+  right: 0;
+}
+.share-sum {
+  align-items: center;
+}
+
+.convert-also {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  border: 0;
+}
+
+/* Developers: addresses, keys and names of functions are shown as they are typed */
+.dev-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dev-how {
+  display: grid;
+  gap: 14px;
+}
+.dev-page {
+  max-width: 920px;
+}
+.dev-how ol {
+  margin: 0;
+  padding-left: 22px;
+  list-style: decimal;
+  display: grid;
+  gap: 6px;
+}
+.dev-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.dev-address .ui-label {
+  flex-basis: 100%;
+}
+.dev-address .dev-code {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-control);
+  background: var(--color-shell-subtle);
+}
+.dev-none {
+  margin: 0;
+  padding: 14px 18px;
+  color: var(--color-shell-text-2);
+}
+.dev-none + .dev-none,
+.dev-none + .ui-rows {
+  border-top: 1px solid var(--color-shell-border);
+}
+.dev-older {
+  border-top: 1px solid var(--color-shell-border);
+}
+.dev-older:first-child {
+  border-top: 0;
+}
+.dev-older summary {
+  padding: 12px 18px;
+  color: var(--color-shell-text-2);
+  cursor: pointer;
+}
+.dev-older[open] summary {
+  border-bottom: 1px solid var(--color-shell-border);
+}
+.dev-once {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.dev-once .ui-field {
+  flex: 1;
+  min-width: min(100%, 240px);
+}
+.dev-secret {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+}
+.dev-calls > li {
+  padding-inline: 0;
+}
+.dev-sample {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-control);
+  background: var(--color-shell-subtle);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+}
+/* Integrations: one service per row, its facts on the left and its actions on the right */
+.dev-services > li {
+  align-items: flex-start;
+  padding-block: 16px;
+}
+.dev-service {
+  flex: 1;
+  min-width: min(100%, 320px);
+  display: grid;
+  gap: 8px;
+}
+.dev-service h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dev-service p {
+  margin: 0;
+}
+.dev-service p.muted {
+  font-size: 13px;
+}
+.dev-service dl,
+.dev-guide {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.dev-service dl > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 2px 12px;
+}
+.dev-service dt {
+  color: var(--color-shell-text-2);
+}
+.dev-service dd,
+.dev-guide dd {
+  margin: 0;
+}
+.dev-guide {
+  gap: 0;
+}
+.dev-guide > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 18px;
+  scroll-margin-top: 80px;
+}
+.dev-guide > div + div {
+  border-top: 1px solid var(--color-shell-border);
+}
+.dev-guide > div:target {
+  background: var(--color-shell-subtle);
+}
+.dev-guide dt {
+  font-weight: 600;
+}
+.dev-guide dd .muted {
+  display: block;
+  font-size: 13px;
+}
+@media (max-width: 520px) {
+  .dev-service dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .dev-older summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Health: what a part is and does on the left, whether it works on the right */
+.ui-rows > .health-row {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+.health-row p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+/* Rules: the sentence, the list, the editor and what a run did */
+.rule-sentence {
+  margin: 0;
+  max-width: 75ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-shell-muted);
+  overflow-wrap: anywhere;
+}
+.rule-sentence strong {
+  color: var(--color-shell-text);
+  font-weight: 600;
+}
+.rule-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rule-list > li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+}
+.rule-list > li + li,
+.rule-list-note {
+  border-top: 1px solid var(--color-shell-border);
+}
+.rule-list-note {
+  margin: 0;
+  padding: 12px 18px 0;
+  border: 0;
+}
+.rule-list > li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rule-list > li > button {
+  flex: none;
+}
+.rule-list p {
+  margin: 4px 0 0;
+  max-width: 80ch;
+}
+.rule-list p.muted {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.rule-list strong {
+  font-weight: 600;
+}
+.rule-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.rule-editor {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.rule-form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.rule-form fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+.rule-form legend {
+  float: left;
+  width: 100%;
+  font-weight: 600;
+}
+.rule-form p,
+.rule-try p {
+  margin: 0;
+}
+.rule-steps {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rule-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+.rule-steps > .rule-row + .rule-row {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-shell-border);
+}
+.rule-row > .shell-icon-btn,
+.rule-row-actions {
+  margin-top: 24px;
+}
+.rule-row-actions,
+.rule-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rule-length {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) minmax(100px, 1.4fr);
+  gap: 8px;
+}
+.rule-outcomes {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rule-outcomes li {
+  display: flex;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.rule-outcomes svg {
+  flex: none;
+  margin-top: 2px;
+}
+@media (min-width: 1200px) {
+  .rule-editor {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .rule-try {
+    position: sticky;
+    top: 16px;
+  }
+}
+@media (max-width: 767px) {
+  .rule-list > li {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rule-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rule-row > .shell-icon-btn,
+  .rule-row-actions {
+    justify-self: end;
+    margin-top: 0;
+  }
+}
+
+/* An enquiry that waits: the original beside the form, below it on a phone. */
+.intake-sides {
+  display: grid;
+  gap: 20px;
+}
+.intake-original {
+  margin: 0;
+  max-height: 420px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--color-shell-border);
+  border-radius: 8px;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .intake-sides {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.intake-hook,
+.intake-portal {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.intake-hook > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.intake-portal {
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+/* Listing feeds: what it is on the left, state or action on the right. */
+.feed-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.feed-row > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 599px) {
+  .feed-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .feed-row > .shell-btn {
+    align-self: flex-start;
+  }
+}
+.feed-fields {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 700px) {
+  .feed-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.feed-problems {
+  margin: 4px 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+/* Outgoing feeds: a section below the incoming ones, and one line per field of a layout. */
+.out-feeds {
+  margin-top: 40px;
+}
+.out-feeds .page-head {
+  margin-bottom: 16px;
+}
+.out-feeds h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.feed-row > :first-child:has(.ui-input) {
+  flex: 1;
+}
+.pick-list > .out-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
+  gap: 8px;
+  align-items: center;
+  max-height: none;
+  overflow: visible;
+}
+.out-field > button {
+  grid-column: 3;
+  grid-row: 1;
+}
+.out-field > :is(.ui-input[placeholder], .ui-error) {
+  grid-column: 1 / 3;
+}
+
+/* Mail: the list beside the open conversation, and one of the two on a small screen. */
+.post-grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.post-list,
+.post-open {
+  min-width: 0;
+}
+.post-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.post-rows > li {
+  border-top: 1px solid var(--color-shell-border);
+}
+.post-row {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 12px 16px;
+  text-align: start;
+}
+.post-row:hover {
+  background: var(--color-shell-subtle);
+}
+.post-row[aria-current="true"] {
+  background: var(--color-brand-50);
+}
+.post-row-top {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.post-row-top time,
+.post-row-marks {
+  flex: none;
+  color: var(--color-shell-muted);
+  font-size: 13px;
+}
+.post-row-who,
+.post-row-subject,
+.post-row-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.post-row-text {
+  color: var(--color-shell-muted);
+}
+.post-row[data-unread="true"] :is(.post-row-who, .post-row-subject) {
+  font-weight: 600;
+}
+.post-message {
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-shell-border);
+}
+.post-message-head {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  justify-content: space-between;
+}
+.post-message-from {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.post-message-sub {
+  display: block;
+}
+.post-body {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.post-frame {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--color-shell-border);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+}
+.post-back {
+  margin-bottom: 12px;
+}
+@media (width < 1024px) {
+  .post-grid[data-open="true"] .post-list,
+  .post-grid[data-open="false"] .post-open {
+    display: none;
+  }
+}
+@media (width >= 1024px) {
+  .post-grid:not([data-single="true"]) {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+  .post-back {
+    display: none;
+  }
+}
+.post-grid {
+  margin-top: 16px;
+}
+.post-file {
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+}
+.crm-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 20px;
+  list-style: decimal;
+}

@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+.DS_Store
+.claude/
+.unslop-anything/
+.private-words
+*.tsbuildinfo
+next-env.d.ts
+.private/
+backups/

@@ -1,0 +1,35 @@
+import type { Messages } from "@/lib/i18n/translate";
+
+export const calendars = {
+  title: "Calendars",
+  body: "Connect your own calendar, so nobody is booked while you are busy elsewhere.",
+  how: "Your main calendar then blocks your free times, and your viewings and visits are written to it with their name, time, place and a link back. You can change both. Of your other events only the times are kept, and colleagues see them as busy.",
+  connect: "Connect {name}",
+  google: "Google Calendar",
+  microsoft: "Outlook",
+  notReady:
+    "Calendars are not set up on this installation yet. Whoever runs it has to register an app with Google or Microsoft first. docs/calendars.md says how.",
+  none: "No calendar connected",
+  noneBody: "Connect the calendar you use every day.",
+  target: "Write my events to",
+  targetHint: "Events you move or delete there also change here. You are asked before a contact hears about it.",
+  nowhere: "Nowhere",
+  blocks: "Calendars that block your time",
+  checked: "Read {when}",
+  waiting: "Being read for the first time",
+  failing: "Could not be read. It is tried again every two minutes, and the times known so far still count.",
+  broken: "InvizoCRM can no longer read this account. Connect it again. The busy times known so far still count.",
+  again: "Connect again",
+  readNow: "Read now",
+  reading: "The calendars are being read",
+  disconnect: "Disconnect",
+  disconnectQuestion: "Disconnect {name}? Your busy times from it are deleted here. Events already written to it stay there.",
+  disconnected: "Disconnected",
+  saved: "Saved",
+  result_connected: "Your calendar is connected.",
+  result_declined: "The calendar was not connected, because access was declined.",
+  result_expired: "This connection was not started in this browser, or it took too long. Start again.",
+  result_rights:
+    "The calendar was not connected, because the right to use it was not given. Start again and leave everything ticked.",
+  result_failed: "The calendar could not be connected. Try again in a few minutes.",
+} satisfies Messages;

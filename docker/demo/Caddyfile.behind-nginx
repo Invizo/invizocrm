@@ -1,0 +1,44 @@
+# The demo behind an nginx that already runs on this server. nginx has the certificate and reports the visitor's address.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	# The port is open on 127.0.0.1 only, so what arrives came through this machine. A public address here means that
+	# somebody opened the port to the internet, where visitors could write their own address.
+	@past_nginx not remote_ip private_ranges
+	handle @past_nginx {
+		respond "The demo may only be reached through nginx." 403
+	}
+
+	# A browser never sends this header. When it is missing, nginx does not report the visitor. All visitors would then
+	# share one limit, or could name an address of their choice, so nothing works until nginx is right.
+	@unreported not header X-Forwarded-For *
+	handle @unreported {
+		respond "nginx must set X-Forwarded-For. See docs/demo.md." 502
+	}
+
+	encode zstd gzip
+	request_body {
+		max_size 64KB
+	}
+
+	# The photos of the example homes. Only reading, and only the public ones.
+	@photos {
+		method GET HEAD
+		path /invizo-public/demo/*
+	}
+	handle @photos {
+		reverse_proxy storage:8333
+	}
+
+	# The app counts by the last address of the header, which is the one nginx wrote.
+	handle {
+		reverse_proxy app:4700 {
+			header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+			header_up X-Forwarded-Proto https
+		}
+	}
+}

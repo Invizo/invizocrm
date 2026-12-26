@@ -1,0 +1,19 @@
+#!/bin/sh
+# Saves the database and the stored files into a new folder. The app can keep running. .env is not included.
+set -eu
+cd "$(dirname "$0")/.."
+dir=${1:-backups/$(date +%Y-%m-%d-%H%M)}
+[ -e "$dir" ] && { echo "$dir exists already. Name a new folder." >&2; exit 1; }
+# Without the code's packages on this machine, the app's own image does the work.
+part() {
+  if [ -x node_modules/.bin/tsx ]; then node_modules/.bin/tsx --env-file-if-exists=.env scripts/backup.ts "$1"
+  else docker compose run --rm --no-deps -T app node_modules/.bin/tsx scripts/backup.ts "$1"; fi
+}
+umask 077
+mkdir -p "$dir"
+trap '[ $? -eq 0 ] || echo "The backup in $dir is not complete. Delete it and try again." >&2' EXIT
+part about < /dev/null > "$dir/about.json"
+docker compose exec -T db pg_dump -U invizo -Fc invizocrm > "$dir/database.dump"
+part save-files < /dev/null > "$dir/files.tar"
+echo "Saved to $dir."
+echo "Keep a copy on another machine. Keep .env somewhere else than the backup: it holds the keys that open it."

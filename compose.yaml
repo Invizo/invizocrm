@@ -1,0 +1,115 @@
+# InvizoCRM with everything it needs. First run: ./bin/setup, then docker compose up -d --wait
+# Ports are bound to this machine only and start at 47000, so they stay clear of common defaults.
+name: invizocrm
+
+x-app: &app
+  image: invizocrm:local
+  build: .
+  env_file: .env
+  environment: &app-env
+    DATABASE_URL: postgresql://invizo_app:${DB_APP_PASSWORD:?Run ./bin/setup first}@db:5432/invizocrm
+    DATABASE_SYSTEM_URL: postgresql://invizo_system:${DB_SYSTEM_PASSWORD:?Run ./bin/setup first}@db:5432/invizocrm
+    DATABASE_OWNER_URL: postgresql://invizo:${DB_OWNER_PASSWORD:?Run ./bin/setup first}@db:5432/invizocrm
+    REDIS_URL: redis://redis:6379
+    STORAGE_ENDPOINT: http://storage:8333
+    SMTP_URL: ${SMTP_URL_DOCKER:-smtp://mail:1025}
+
+services:
+  db:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_USER: invizo
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?Run ./bin/setup first}
+      POSTGRES_DB: invizocrm
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Run ./bin/setup first}
+      DB_SYSTEM_PASSWORD: ${DB_SYSTEM_PASSWORD:?Run ./bin/setup first}
+    ports: ["127.0.0.1:${DB_PORT:-47432}:5432"]
+    volumes:
+      - db:/var/lib/postgresql
+      - ./docker/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP, so the check fails while the first-start scripts still run on the local socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U invizo -d invizocrm"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: valkey/valkey:9.2.2-alpine
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:${REDIS_PORT:-47379}:6379"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    environment:
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?Run ./bin/setup first}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:?Run ./bin/setup first}
+      STORAGE_MAX_GB: ${STORAGE_MAX_GB:-200}
+      STORAGE_MIN_FREE: ${STORAGE_MIN_FREE:-1}
+    entrypoint: ["/bin/sh", "/invizo/start.sh"]
+    ports: ["127.0.0.1:${STORAGE_PORT:-47900}:8333"]
+    volumes:
+      - storage:/data
+      - ./docker/storage:/invizo:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${MAIL_SMTP_PORT:-47025}:1025"
+      - "127.0.0.1:${MAIL_WEB_PORT:-47825}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: ["pnpm", "db:deploy"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    <<: *app
+    command: ["pnpm", "start"]
+    ports: ["127.0.0.1:${APP_PORT:-4700}:4700"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4700/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: ["pnpm", "worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  db:
+  redis:
+  storage:

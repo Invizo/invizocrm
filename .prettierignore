@@ -1,0 +1,12 @@
+.next
+.claude
+.unslop-anything
+node_modules
+pnpm-lock.yaml
+pnpm-workspace.yaml
+prisma/migrations
+openspec
+public
+*.md
+LICENSE
+.private/

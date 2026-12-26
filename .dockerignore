@@ -1,0 +1,14 @@
+.git
+.next
+.claude
+.env
+.env.*
+!.env.example
+**/node_modules
+**/.DS_Store
+openspec
+docs
+*.tsbuildinfo
+.private/
+.private-words
+backups

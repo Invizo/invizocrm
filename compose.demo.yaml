@@ -1,0 +1,101 @@
+# A public demo behind HTTPS on a server of its own. Read docs/demo.md first: everything in it is deleted after a day.
+#   docker compose -f compose.yaml -f compose.demo.yaml up -d --wait
+name: invizocrm-demo
+
+# Most memory, processor time and processes of each container. Swap counts as memory, and when the processor is busy
+# everything else on the server goes first. Together they can never take more than about 3.5 GB.
+x-demo: &demo
+  image: ${DEMO_IMAGE:-invizocrm:demo}
+  environment:
+    DEMO_MODE: everything-is-deleted-after-a-day
+    APP_URL: https://${DEMO_HOST:?Set DEMO_HOST in .env, for example demo.example.com}
+    STORAGE_PUBLIC_URL: https://${DEMO_HOST}
+    MAP_STYLE_URL: ""
+    GEOCODER_URL: ""
+  networks: [inside]
+  logging: &small-logs
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  # The only one the internet reaches, and the only one that reaches the internet, to get its certificate.
+  web:
+    image: caddy:2.11.9-alpine
+    environment:
+      DEMO_HOST: ${DEMO_HOST}
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    cpu_shares: 128
+    pids_limit: 100
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./docker/demo/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    networks: [inside, outside]
+    depends_on:
+      app: { condition: service_healthy }
+    logging: *small-logs
+    restart: unless-stopped
+
+  app:
+    <<: *demo
+    ports: !reset []
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    cpus: 1
+    cpu_shares: 128
+    pids_limit: 300
+  worker:
+    <<: *demo
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 0.5
+    cpu_shares: 128
+    pids_limit: 300
+  migrate:
+    <<: *demo
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1
+    cpu_shares: 128
+    pids_limit: 300
+  db:
+    networks: [inside]
+    ports: !reset []
+    logging: *small-logs
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1
+    cpu_shares: 128
+    pids_limit: 200
+  redis:
+    # Full means that new entries are refused. Without the limit the server would end the process instead.
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction", "--maxmemory", "128mb"]
+    networks: [inside]
+    ports: !reset []
+    logging: *small-logs
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.25
+    cpu_shares: 128
+    pids_limit: 50
+  storage:
+    networks: [inside]
+    ports: !reset []
+    logging: *small-logs
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.25
+    cpu_shares: 128
+    pids_limit: 200
+  # The demo sends no email, so it needs nowhere to catch it.
+  mail: { profiles: [not-in-the-demo] }
+
+networks:
+  # No way out: also a mistake in the application cannot reach another server.
+  inside: { internal: true }
+  outside:
+
+volumes:
+  certificates:

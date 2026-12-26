@@ -1,0 +1,550 @@
+/* Today: widgets in two columns. The board, its cards and what stands inside them. */
+.t-page {
+  container: main / inline-size;
+  max-width: 1240px;
+}
+.t-when {
+  color: var(--color-shell-muted);
+}
+.t-when b {
+  display: block;
+  font-weight: 500;
+  color: var(--color-shell-text);
+}
+.t-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.t-col {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.t-w {
+  min-width: 0;
+}
+.t-w > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 18px 0;
+}
+.t-w h2 {
+  flex: 1;
+  min-width: 0;
+  font: 600 16px/1.3 var(--font-display);
+  letter-spacing: -0.005em;
+}
+.t-body {
+  padding: 6px 18px 18px;
+}
+.t-more {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-shell-muted);
+  font: 500 13px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.t-more:hover {
+  color: var(--color-brand-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.t-calm {
+  padding: 4px 0;
+  color: var(--color-shell-text-2);
+}
+.t-lead {
+  margin-bottom: 12px;
+  color: var(--color-shell-text-2);
+}
+.t-lead b {
+  color: var(--color-shell-text);
+  font-weight: 600;
+}
+.t-rows > li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 11px 0;
+  border-top: 1px solid var(--color-shell-border);
+}
+.t-rows > li:first-child {
+  border-top: 0;
+}
+.t-rows > li:last-child {
+  padding-bottom: 0;
+}
+.t-main b,
+.t-tasks b,
+.t-ask b,
+.t-steps b,
+.t-gallery b {
+  display: block;
+  font-weight: 600;
+}
+.t-main span {
+  display: block;
+  font-size: 13px;
+  color: var(--color-shell-muted);
+}
+.t-main p {
+  font-size: 13px;
+  color: var(--color-shell-text-2);
+  text-wrap: pretty;
+}
+.t-side {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  font-size: 13px;
+}
+.t-nophoto {
+  display: grid;
+  place-items: center;
+  color: var(--color-shell-muted);
+}
+.t-wait > li {
+  align-items: start;
+}
+
+/* The day as a line */
+.t-line {
+  position: relative;
+  height: 52px;
+  margin: 6px 0 4px;
+  border-bottom: 1px solid var(--color-shell-border-strong);
+}
+.t-line > span {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  padding-inline-start: 5px;
+  border-inline-start: 1px solid var(--color-shell-border);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--color-shell-muted);
+}
+.t-line > i {
+  position: absolute;
+  bottom: 4px;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--color-chart-chatbot);
+}
+.t-line > i[data-past] {
+  background: var(--r1);
+}
+.t-line > em {
+  position: absolute;
+  top: 14px;
+  bottom: -4px;
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--color-shell-text);
+  box-shadow: 0 0 0 1px var(--color-shell-surface);
+}
+.t-day > li {
+  grid-template-columns: 44px 44px minmax(0, 1fr) auto;
+}
+.t-day time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.t-day > li[data-past] :is(time, b) {
+  font-weight: 500;
+  color: var(--color-shell-muted);
+}
+.t-day > li[data-past] .v-thumb {
+  opacity: 0.6;
+}
+.t-soon {
+  font-weight: 600;
+  color: var(--color-warning-700);
+}
+.t-next {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-shell-border);
+  font-size: 13px;
+}
+.t-next > span:first-child {
+  font-weight: 600;
+}
+
+.t-bar small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-shell-muted);
+  white-space: nowrap;
+}
+.t-w[data-w="stuck"] .t-rows > li {
+  grid-template-columns: 44px minmax(0, 1.1fr) minmax(120px, 0.9fr) 66px;
+  gap: 4px 16px;
+}
+.t-sum {
+  text-align: end;
+}
+
+.t-cols {
+  display: flex;
+  gap: 8px;
+}
+.t-cols > div {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 4px;
+  min-width: 0;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.t-cols b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.t-cols small {
+  font-size: 12px;
+  color: var(--color-shell-muted);
+}
+.t-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 24px;
+}
+.t-stack i {
+  min-height: 4px;
+}
+.t-stack i:first-child {
+  border-radius: 4px 4px 0 0;
+}
+i.none {
+  background: var(--color-warning-700);
+}
+
+.t-tasks li {
+  border-top: 1px solid var(--color-shell-border);
+}
+.t-tasks li:first-child {
+  border-top: 0;
+}
+.t-tasks label {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 0;
+  cursor: pointer;
+}
+.t-tasks input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-brand-600);
+}
+.t-tasks b {
+  font-weight: 500;
+}
+.t-tasks small,
+.t-ask small,
+.t-steps small,
+.t-gallery small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-shell-muted);
+}
+.t-tasks em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--color-warning-700);
+}
+.t-tasks li[data-done] b {
+  color: var(--color-shell-muted);
+  text-decoration: line-through;
+}
+.t-sub {
+  font-size: 13px;
+  font-weight: 600;
+}
+.t-ask li,
+.t-gallery li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-shell-border);
+}
+.t-ask li:first-child,
+.t-gallery li:first-child {
+  border-top: 0;
+}
+.t-ask li:last-child {
+  padding-bottom: 0;
+}
+.t-ask b {
+  font-weight: 500;
+}
+.t-ask .shell-btn {
+  flex: none;
+}
+.t-offer {
+  display: grid;
+  gap: 8px;
+}
+.t-people {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--color-shell-muted);
+}
+.t-people .ui-avatar {
+  margin-inline-end: -6px;
+  box-shadow: 0 0 0 2px var(--color-shell-surface);
+}
+.t-people > span:last-child {
+  margin-inline-start: 16px;
+}
+.t-split {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+  margin: 4px 0 12px;
+}
+.t-split i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.t-split i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.t-money div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+.t-money dt {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--color-shell-text-2);
+}
+.t-money dt i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.t-money dd {
+  margin: 0;
+  font-weight: 600;
+}
+.t-ahead li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 32px;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+}
+.t-ahead b {
+  font-weight: 500;
+}
+.t-ahead .num {
+  text-align: end;
+  color: var(--color-shell-text-2);
+}
+
+.t-steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-shell-border);
+}
+.t-tick {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-shell-border-strong);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+}
+.t-steps li[data-ok] b {
+  font-weight: 500;
+  color: var(--color-shell-muted);
+}
+.t-steps li[data-ok] .t-tick {
+  border-color: var(--color-growth-200);
+  background: var(--color-growth-50);
+  color: var(--color-growth-700);
+}
+.t-still {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--color-shell-muted);
+}
+
+/* Changing the page */
+.t-w[draggable] {
+  cursor: grab;
+}
+.t-w[draggable] .t-body {
+  pointer-events: none;
+  opacity: 0.55;
+  max-height: 120px;
+  overflow: hidden;
+}
+.t-grip {
+  color: var(--color-shell-muted);
+}
+.t-tools {
+  display: flex;
+}
+.t-w[data-held] {
+  opacity: 0.4;
+}
+.t-w[data-before] {
+  box-shadow: 0 -4px 0 -1px var(--color-brand-600);
+}
+.t-col[data-end] > .t-w:last-child {
+  box-shadow: 0 4px 0 -1px var(--color-brand-600);
+}
+
+@container main (min-width: 940px) {
+  .t-grid:not([data-one]) {
+    grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+  }
+  .t-grid[data-one] {
+    max-width: 760px;
+  }
+}
+@container main (max-width: 560px) {
+  .t-w > header,
+  .t-body {
+    padding-inline: 14px;
+  }
+  .t-wait > li,
+  .t-day > li {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .t-wait .t-side {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .t-day > li > .v-thumb {
+    display: none;
+  }
+  .t-day .t-side {
+    grid-column: 2;
+    justify-items: start;
+  }
+  .t-w[data-w="stuck"] .t-rows > li {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+  .t-w[data-w="stuck"] .t-bar {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .t-steps li {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .t-steps .shell-btn {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .t-line > span:nth-child(even) {
+    overflow: hidden;
+    width: 0;
+    padding: 0;
+  }
+}
+.v-thumb.t-nophoto > svg {
+  width: 20px;
+  height: 20px;
+}
+/* In one column the most urgent widgets of both columns come first. */
+@container main (max-width: 939px) {
+  .t-col {
+    display: contents;
+  }
+  .t-w {
+    order: var(--at);
+  }
+}
+.v-thumb {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--color-shell-subtle);
+}
+.v-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+.t-name {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-shell-text);
+  font: 600 15px/1.4 var(--font-sans);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.t-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.t-nexthome {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.t-nexthome > span:last-child > span {
+  display: block;
+}
+.t-offers > li + li,
+.t-sumup + .t-sumup {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-shell-border);
+}
+.t-stale > li {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+.t-main p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 640px) {
+  .t-name {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

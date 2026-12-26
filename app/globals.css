@@ -1,0 +1,124 @@
+@import "tailwindcss" source("..");
+@source not "../docs";
+@source not "../openspec";
+@source not "../.claude";
+@import "./styles/ui.css";
+@import "./styles/shell.css";
+@import "./styles/crm.css";
+@import "./styles/calendar.css";
+@import "./styles/properties.css";
+@import "./styles/listing.css";
+@import "./styles/support.css";
+@import "./styles/results.css";
+@import "./styles/today.css";
+@import "./styles/demo.css";
+
+/* Colors as light-dark(light, dark). The device decides unless <html data-theme> says otherwise.
+   Values are defined in lib/invizo/design-tokens.ts; its test fails when they differ from this block. */
+@theme static {
+  --color-shell-bg: light-dark(#fafafa, #0f0f11);
+  --color-shell-surface: light-dark(#ffffff, #18181b);
+  --color-shell-subtle: light-dark(#f4f4f5, #27272a);
+  --color-shell-border: light-dark(#e4e4e7, #303036);
+  --color-shell-border-strong: light-dark(#8e8e96, #71717a);
+  --color-shell-text: light-dark(#18181b, #f4f4f5);
+  --color-shell-text-2: light-dark(#3f3f46, #d4d4d8);
+  --color-shell-muted: light-dark(#52525b, #a1a1aa);
+  --color-shell-label: light-dark(#71717a, #a1a1aa);
+  --color-brand-50: light-dark(#eef2ff, #26244a);
+  --color-brand-100: light-dark(#e0e7ff, #2f2c5e);
+  --color-brand-200: light-dark(#c7d2fe, #45418a);
+  --color-brand-500: light-dark(#6366f1, #818cf8);
+  --color-brand-600: light-dark(#4f46e5, #a5b4fc);
+  --color-brand-700: light-dark(#4338ca, #c7d2fe);
+  --color-brand-800: light-dark(#3730a3, #c7d2fe);
+  --color-brand-900: light-dark(#312e81, #e0e7ff);
+  --color-on-brand: light-dark(#ffffff, #1e1b4b);
+  --color-growth-50: light-dark(#ecfdf5, #0b2e24);
+  --color-growth-200: light-dark(#a7f3d0, #17614a);
+  --color-growth-500: light-dark(#10b981, #34d399);
+  --color-growth-700: light-dark(#047857, #6ee7b7);
+  --color-growth-800: light-dark(#065f46, #a7f3d0);
+  --color-warning-50: light-dark(#fffbeb, #33240a);
+  --color-warning-200: light-dark(#fde68a, #6b4a10);
+  --color-warning-500: light-dark(#f59e0b, #fbbf24);
+  --color-warning-700: light-dark(#b45309, #fcd34d);
+  --color-danger-50: light-dark(#fff1f2, #3a1220);
+  --color-danger-200: light-dark(#fecaca, #7a2440);
+  --color-danger-600: light-dark(#e11d48, #fb7185);
+  --color-danger-700: light-dark(#be123c, #fda4af);
+  --color-danger-solid: light-dark(#be123c, #be123c);
+  --color-danger-solid-hover: light-dark(#9f1239, #9f1239);
+  --color-info-50: light-dark(#eff6ff, #14264a);
+  --color-info-600: light-dark(#2563eb, #93c5fd);
+  --color-info-700: light-dark(#1d4ed8, #93c5fd);
+  --color-violet-50: light-dark(#f5f3ff, #2a2047);
+  --color-violet-600: light-dark(#7c3aed, #c4b5fd);
+  --color-chart-chatbot: light-dark(#6366f1, #6366f1);
+  --color-chart-team: light-dark(#047857, #10b981);
+  --color-chart-none: light-dark(#8e8e96, #71717a);
+  --color-backdrop: light-dark(#18181b66, #000000a6);
+
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter), system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-pill: 999px;
+
+  /* Only for what floats: menus, dialogs, a card being dragged. */
+  --shadow-raised: 0 4px 8px -2px rgb(9 9 11 / 0.12), 0 2px 4px -2px rgb(9 9 11 / 0.08);
+  --shadow-overlay: 0 12px 24px -4px rgb(9 9 11 / 0.18), 0 4px 8px -2px rgb(9 9 11 / 0.1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-shell-bg);
+    color: var(--color-shell-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  :where(
+    a[href],
+    button,
+    summary,
+    select,
+    label[for],
+    [role="button"],
+    [role="option"],
+    [role="tab"],
+    [type="checkbox"],
+    [type="radio"]
+  ) {
+    cursor: pointer;
+  }
+  :where(button, select, input, textarea, [role="button"]):disabled {
+    cursor: not-allowed;
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
