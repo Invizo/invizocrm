@@ -15,7 +15,12 @@ export async function watchWorker(now = new Date()): Promise<boolean> {
   console.error(`${now.toISOString()} The worker gives no sign. Nothing is sent or received until it runs again.`);
   const workspaces = await systemDb().workspace.findMany({ select: { id: true } });
   for (const { id } of workspaces)
-    await tellAdmins(id, "worker_silent", { type: "installation", id: "worker", label: "worker" }, 24 * 60);
+    try {
+      await tellAdmins(id, "worker_silent", { type: "installation", id: "worker", label: "worker" }, 24 * 60);
+    } catch (error) {
+      // A workspace that is deleted right now must not keep the others from hearing it.
+      console.error(`Worker check, workspace ${id}: ${reasonOf(error)}`);
+    }
   return false;
 }
 

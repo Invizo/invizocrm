@@ -6,6 +6,7 @@ What each release changes for the people who use it and for the people who run i
 
 - The app opens in light colors, also on a device set to dark. Dark and the device's setting stay a choice in the account menu.
 - The start page of the demo says in three steps what to try and what each button opens.
+- Every admin hears about a silent worker, also when a workspace is deleted at that moment.
 
 ## 0.1.0 (2026-12-26)
 
