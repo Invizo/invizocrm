@@ -1,5 +1,6 @@
 # A public demo in Coolify, or behind another proxy that has the certificate. One file, nothing to enter but the address.
 # Read docs/demo.md first: everything in it is deleted after a day.
+# The containers that keep running may take about 2.5 GB of memory together. Usual is half of that or less.
 # In Coolify: new resource from this repository, build pack Docker Compose, this file, and for the service "web" the domain
 # with its port, for example https://demo.example.com:8080. Set DEMO_HOST=demo.example.com as an environment variable.
 services:
@@ -24,8 +25,8 @@ services:
       retries: 10
     depends_on:
       app: { condition: service_healthy }
-    mem_limit: 128m
-    memswap_limit: 128m
+    mem_limit: 64m
+    memswap_limit: 64m
     cpus: 0.5
     cpu_shares: 128
     pids_limit: 100
@@ -43,6 +44,7 @@ services:
       STORAGE_PUBLIC_URL: https://${DEMO_HOST:-demo.invizocrm.com}
       REDIS_URL: redis://redis:6379
       STORAGE_ENDPOINT: http://storage:8333
+      DEMO_WORKSPACES: ${DEMO_WORKSPACES:-50}
     volumes: ["setup:/setup:ro"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4700/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
@@ -53,8 +55,8 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       storage: { condition: service_healthy }
-    mem_limit: 1024m
-    memswap_limit: 1024m
+    mem_limit: 896m
+    memswap_limit: 896m
     cpus: 1
     cpu_shares: 128
     pids_limit: 300
@@ -70,8 +72,8 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       storage: { condition: service_healthy }
-    mem_limit: 768m
-    memswap_limit: 768m
+    mem_limit: 512m
+    memswap_limit: 512m
     cpus: 0.5
     cpu_shares: 128
     pids_limit: 300
@@ -85,8 +87,8 @@ services:
     volumes: ["setup:/setup:ro"]
     depends_on:
       db: { condition: service_healthy }
-    mem_limit: 768m
-    memswap_limit: 768m
+    mem_limit: 512m
+    memswap_limit: 512m
     cpus: 1
     cpu_shares: 128
     pids_limit: 300
@@ -113,8 +115,8 @@ services:
       retries: 40
     depends_on:
       prepare: { condition: service_completed_successfully }
-    mem_limit: 768m
-    memswap_limit: 768m
+    mem_limit: 512m
+    memswap_limit: 512m
     cpus: 1
     cpu_shares: 128
     pids_limit: 200
@@ -130,8 +132,8 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    mem_limit: 256m
-    memswap_limit: 256m
+    mem_limit: 160m
+    memswap_limit: 160m
     cpus: 0.25
     cpu_shares: 128
     pids_limit: 50
@@ -151,8 +153,8 @@ services:
       retries: 30
     depends_on:
       prepare: { condition: service_completed_successfully }
-    mem_limit: 512m
-    memswap_limit: 512m
+    mem_limit: 384m
+    memswap_limit: 384m
     cpus: 0.25
     cpu_shares: 128
     pids_limit: 200
