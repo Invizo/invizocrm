@@ -85,7 +85,7 @@ You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
 **1. Get the code and make your keys**
 
 ```bash
-git clone --branch v0.1.0 https://github.com/Invizo/invizocrm.git
+git clone https://github.com/Invizo/invizocrm.git
 cd invizocrm
 ./bin/setup
 ```
@@ -174,11 +174,13 @@ docker compose exec -T app pnpm -s workspace:load - < my-agency.tar.gz
 
 ## Update
 
-[Make a backup](#back-up-and-restore) first, then:
+Read the [changelog](CHANGELOG.md) and [make a backup](#back-up-and-restore) first, then:
 
 ```bash
-docker compose build && docker compose up -d --wait
+git pull && docker compose build && docker compose up -d --wait
 ```
+
+Does `git pull` say "You are not currently on a branch"? Then you installed from the tag `v0.1.0`, as this page used to say. Run `git switch main` once and start the update again. Your data and your `.env` stay as they are.
 
 The database is updated before the new release starts. A release refuses to start on a database that a newer release has changed.
 
