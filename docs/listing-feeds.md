@@ -70,6 +70,6 @@ InvizoCRM. An admin makes one on the same page.
 
 ## What has not been confirmed
 
-The readers were written from public descriptions and tried with files made for that purpose. The official import
-descriptions of BLM, REAXML and Kyero are not openly available. No reader has been tried with a real file of a provider
-yet. If a file is read wrongly, please open an issue with a shortened example without personal data.
+The readers were written from public descriptions and tried with files made for that purpose. Kyero publishes its import
+description, the official ones of BLM and REAXML are not openly available. No reader has been tried with a real file of a
+provider yet. If a file is read wrongly, please open an issue with a shortened example without personal data.

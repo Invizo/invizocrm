@@ -64,5 +64,5 @@ The first version of an AI-powered CRM for real estate. Its assistant answers bu
 - The checks for serious cases before the chatbot answers read English words. The check for private data works in any language.
 - A Microsoft mailbox takes attachments up to 3 MB for each message. Reading an email here does not mark it as read in your mailbox.
 - Deleting a workspace does not take its homes off a portal. Withdraw them first.
-- Memory and disk needs were measured only for the demo, on an ARM computer. See `docs/demo.md`.
+- Memory and disk needs were measured with a small example agency and ten visitors at a time. [The results](https://github.com/Invizo/invizocrm.com/tree/main/measure/results) cover servers from 2 to 8 GB.
 - Phone calls are not part of this release.
