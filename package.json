@@ -2,7 +2,7 @@
   "name": "invizocrm",
   "version": "0.1.0",
   "private": true,
-  "description": "AI-powered CRM for real estate. Its assistant answers buyers, finds homes, books viewings and valuations, and saves the lead. Free and open source.",
+  "description": "Open-source real estate CRM with an AI assistant that answers buyers on your website, books viewings and saves the lead. Self-hosted with Docker. Listing feeds, API and MCP server included.",
   "license": "AGPL-3.0-or-later",
   "repository": {
     "type": "git",

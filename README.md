@@ -2,13 +2,13 @@
   <a href="https://invizocrm.com"><img src="docs/pictures/icon.svg" width="88" height="88" alt="InvizoCRM"></a>
 </p>
 
-<h1 align="center">InvizoCRM</h1>
+<h1 align="center">InvizoCRM, the open-source real estate CRM</h1>
 
-<p align="center"><strong>The AI-powered CRM for real estate</strong></p>
+<p align="center"><strong>Self-hosted with Docker, with an AI assistant for your website</strong></p>
 
 <p align="center">
-  Its assistant answers buyers on your website, finds homes that fit, books viewings and valuations, and saves the lead.<br>
-  Free, open source, and on your own server.
+  The assistant answers buyers, finds homes that fit, books viewings and valuations, and saves the lead.<br>
+  Free under the AGPL, with no paid version.
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 <p align="center">
   <a href="https://invizocrm.com">Website</a> ·
   <a href="https://invizocrm.com/docs/">Documentation</a> ·
-  <a href="#run-it">Install</a> ·
+  <a href="#install-with-docker">Install</a> ·
   <a href="CHANGELOG.md">Release notes</a> ·
   <a href="https://github.com/Invizo/invizocrm/issues">Report a problem</a>
 </p>
@@ -28,6 +28,8 @@
 ![The Today page with example records: people who wait for an answer, viewings and tasks](docs/pictures/today.webp)
 
 ## Why InvizoCRM
+
+InvizoCRM is a self-hosted CRM for real estate agencies and estate agents. It holds your leads, properties, viewings and deals, and its AI assistant works on your website.
 
 Buyers write in the evening and on Sundays, and they ask several agencies at once. InvizoCRM answers them right away, from your own homes and help articles. What the assistant cannot answer goes to a person, with the whole conversation.
 
@@ -76,7 +78,7 @@ Everything lands in one place: who asked, which home it is about, and when the v
 
 The homes and people in the pictures are invented.
 
-## Run it
+## Install with Docker
 
 You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose. No account at any outside service is needed.
 
