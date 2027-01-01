@@ -4,6 +4,7 @@ What each release changes for the people who use it and for the people who run i
 
 ## Unreleased
 
+- The steps for an update now fetch the new code. Before, they built the version again that you already had. If you installed with `git clone --branch v0.1.0`, run `git switch main` once before you update.
 - The app opens in light colors, also on a device set to dark. Dark and the device's setting stay a choice in the account menu.
 - The start page of the demo says in three steps what to try and what each button opens.
 - Every admin hears about a silent worker, also when a workspace is deleted at that moment.
